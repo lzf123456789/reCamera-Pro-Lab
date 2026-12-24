@@ -1,0 +1,31 @@
+# Built binaries & release artifacts
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.out
+*.test
+
+# Rust / Tauri build artifacts
+desktop/src-tauri/target/
+desktop/src-tauri/binaries/
+desktop/src-tauri/gen/
+
+# Go build & coverage artifacts
+coverage.out
+*.prof
+
+# Local reports & temporary exports
+*.csv
+*.tar
+*.log
+reCameraProLab_Reports/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
