@@ -10,20 +10,20 @@ Built with a **Go concurrency core + native Win32 WebView2 desktop shell** (and 
 
 ## Key Features
 
-### 1. Device Discovery & Inventory (`设备库`)
+### 1. Device Discovery & Inventory
 - **Host NIC Binding**: Select any IPv4 wired or Wi-Fi network adapter with automatic subnet and default gateway detection.
 - **L2 Multicast Discovery**: Sends UDP multicast probes (`239.255.255.250:37029`, TTL=1) to discover all cameras in the same L2 broadcast domain within 1–2 seconds—even when cameras are on a different IP subnet or have conflicting IPs.
 - **Cross-Subnet Unicast Scan**: Optional L3 IP-range unicast scanning (up to 4,096 IPs per scan) for routed/cross-VLAN deployments.
 - **Batch First-Boot Activation**: Initialize factory-unactivated devices (`bFirst=true`) in bulk, plus per-device or global in-memory credential management (never persisted as plaintext on disk).
 
-### 2. Batch Synchronized OTA Upgrade (`固件库` & `批量升级`)
+### 2. Batch Synchronized OTA Upgrade
 - **Firmware Library & Validation**: Imports uncompressed `update_ota.tar` packages (regardless of filename) with real-time progress bar, structural validation (`boot.img`, `rootfs.img`, `RK_OTA_update.sh`), and MD5 deduplication.
 - **Two-Stage Safe Rollout**:
   - **Stage A (Concurrent Throttled Push)**: Streams firmware over high-speed `otarecvd` (with automatic fallback to 512 KB resumable chunked upload) and verifies integrity (`READY`) without interrupting live operation.
   - **Stage B (Synchronized Recovery Flash & Verification)**: Triggers `/system/recovery` across all `READY` devices simultaneously and verifies upgrade completion by MAC/SN (survives DHCP IP changes).
 - **Dynamic Concurrency Caps**: Enforces safe concurrency limits by adapter type (Wired: default 10, max 20; Wi-Fi: default 4, max 5) plus built-in canary upgrade guidance.
 
-### 3. Template Configuration Cloning (`配置克隆`)
+### 3. Template Configuration Cloning
 - **Export & Import**: Export a calibrated template camera's `config.tar` directly over `/config/export` or import a local `config.tar` archive, then batch-deploy atomically across target devices.
 - **Three Network / IP Sync Policies**:
   1. **Preserve Each Device's Original IP / Network (Default)**: Uses device-side `preserve_network=1` atomic preservation to keep each target camera's existing static/DHCP IPv4, DNS, and Wi-Fi profiles untouched with zero extra bandwidth.
@@ -31,18 +31,18 @@ Built with a **Go concurrency core + native Win32 WebView2 desktop shell** (and 
   3. **Keep Archive IP Verbatim**: Intended for single-device restore (includes multi-device IP conflict confirmation).
 - Automatically preserves device-local credentials, JWT secrets, and SSL certificates/keys.
 
-### 4. Batch Password Modification (`批量改密`)
+### 4. Batch Password Modification
 - **Online Batch Modify**: Set a unified strong password across selected cameras (validates policy: ≥6 chars and ≥3 character classes; auto-handles unactivated devices; atomically updates both `admin` and `root` on device; auto-syncs cached credentials).
 - **CSV Template Modify**: Export selected/all devices or an empty UTF-8 BOM CSV template (never exports existing plaintext passwords), fill offline in Excel, validate row-by-row on import, optionally auto-add missing devices, and export password-free result reports.
 - Includes a built-in offline **Help Manual**.
 
-### 5. Batch IP Modification & Available IP Detector (`批量改IP`)
+### 5. Batch IP Modification & Available IP Detector
 - **CSV Template & Online Sequential Modify**:
   - Export selected/all devices or an empty template (`static` / `dhcp`), validate IPv4/netmask/gateway consistency and duplicate target IPs before execution, auto-add missing devices, and auto-export timestamped result CSVs to `~/reCameraProLab_Reports` with one-click **Open Folder**.
   - Online mode supports sequential static IP allocation (auto-skipping `.0`, `.255`, gateway, and host IP) or one-click switch to DHCP.
 - **L2 Multicast Encrypted Cross-Subnet IP Change**:
   - Devices on a different IP subnet (e.g., PC `192.168.8.x` vs. camera `192.168.246.x` on the same L2 switch) can be reconfigured directly by MAC without changing the host PC's IP—using a 2-step RSA-2048 + single-use nonce challenge-response authenticated against the device admin password.
-- **Visual Available IP Detector (`IP检测工具`)**:
+- **Visual Available IP Detector**:
   - Real-time 8-column IP grid showing **Free (white)**, **Occupied (red)**, and **Pending (blue)** addresses, powered by privilege-free Windows native L2 `SendARP` (or ARP/ICMP on Linux) + multi-port TCP probing, with CSV export and click-to-fill idle IPs.
 
 ---
