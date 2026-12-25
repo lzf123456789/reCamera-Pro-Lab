@@ -129,6 +129,40 @@
     font-size: 11px;
     color: var(--text-muted);
   }
+  .lang-switch {
+    display: flex;
+    background: var(--idle-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+    margin-bottom: 10px;
+  }
+  .lang-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .lang-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--text);
+  }
+  .lang-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  html[lang="en"] .form-row {
+    grid-template-columns: 104px 1fr;
+  }
 
   /* Main content */
   .main {
@@ -921,7 +955,13 @@
         </button>
       </nav>
 
-      <div class="sidebar-footer">v1.0.0 · RV1126B 系列</div>
+      <div class="sidebar-footer">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="langBtnZh" type="button" class="lang-btn active" onclick="setLang('zh')">中文</button>
+          <button id="langBtnEn" type="button" class="lang-btn" onclick="setLang('en')">EN</button>
+        </div>
+        <div class="sidebar-ver">v1.0.0 · RV1126B 系列</div>
+      </div>
     </aside>
 
     <!-- Main Workspace -->
@@ -1168,7 +1208,7 @@
 
         <div class="batch-notice">
           <div class="batch-notice-icon">!</div>
-          <div class="batch-notice-body">
+          <div class="batch-notice-body" data-i18n-html="noticeConfig">
             <div>1、调好 1 台样板机的画面、编码、OSD、录像/通知参数与模型后，可直接导出 <code>config.tar</code> 并一键同步到同型号多台设备（复用设备内置 <code>/config/export</code> 与 <code>/config/upload</code> 原子事务接口）。</div>
             <div>2、导出与导入全程自动保护每台目标设备各自的登录密码、SSL 证书与私钥；批量导入默认通过设备端 <code>preserve_network=1</code> <b>保留各设备原有 IP / DNS / Wi-Fi 配置</b>，不会覆盖已规划好的网络设置。</div>
           </div>
@@ -1274,7 +1314,7 @@
 
         <div class="batch-notice">
           <div class="batch-notice-icon">!</div>
-          <div class="batch-notice-body">
+          <div class="batch-notice-body" data-i18n-html="noticePassword">
             <div>1、密码要求至少 6 位，且包含大写字母、小写字母、数字、特殊字符中的至少 3 类；修改 <code>admin</code> 密码时设备将同步更新底层 <code>root</code> 密码。</div>
             <div>2、修改成功后新密码会自动同步到当前软件内存凭证；导出模板默认留空原/新密码列，不会导出设备已有明文密码。</div>
           </div>
@@ -1427,7 +1467,7 @@
 
         <div class="batch-notice">
           <div class="batch-notice-icon">!</div>
-          <div class="batch-notice-body">
+          <div class="batch-notice-body" data-i18n-html="noticeIP">
             <div>1、支持通过 CSV 模板批量指定每台设备的静态 IP / 子网掩码 / 网关 / DNS 或切换 DHCP，也支持在线批量递增分配静态 IP；建议修改前先点击右侧<b>「可用IP检测」</b>确认网段空闲地址避免冲突。</div>
             <div>2、修改设备 IP 后设备网络将立即生效（跨网段改 IP 时当前主机需切换到对应网段才可再次访问设备）。</div>
           </div>
@@ -1606,6 +1646,13 @@
         <div class="card">
           <div class="card-title"><span>基础设置与默认凭证</span></div>
           <div class="form-row">
+            <div class="form-label">界面语言</div>
+            <select id="setLangSelect" onchange="setLang(this.value)" style="max-width:220px;">
+              <option value="zh">简体中文 (Chinese)</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="form-row">
             <div class="form-label">默认用户名</div>
             <input id="setUser" type="text" value="admin" />
           </div>
@@ -1637,7 +1684,7 @@
 
         <div class="card">
           <div class="card-title"><span>单槽 Recovery 同步升级说明</span></div>
-          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.75;">
+          <div data-i18n-html="recoveryGuide" style="font-size:12.5px;color:var(--text-secondary);line-height:1.75;">
             1. <b>零防火墙拦截</b>：上传走 PC 主动出站 512KB 分片断点续传，不需要在客户电脑开放入站 HTTP 端口。<br/>
             2. <b>断电自动续刷</b>：设备进入 Recovery 写分区前会在 <code>misc</code> 分区写入 BCB 持久标志，刷写中断电再次上电会自动重刷。<br/>
             3. <b>单槽无 A/B 提示</b>：首次升级新版本时建议先选 1 台样机试刷验证，确认网络与业务正常后再全选同步触发。<br/>
@@ -1830,7 +1877,7 @@
       <h3>批量修改密码 · 使用帮助手册</h3>
       <button class="small" onclick="closeModal('pwdHelpModal')">关闭</button>
     </div>
-    <div class="help-body">
+    <div class="help-body" data-i18n-html="pwdHelpBody">
       <div class="help-sec">
         <h4>一、使用前提与密码规则</h4>
         <ul>
@@ -1992,7 +2039,7 @@
       <h3>批量修改 IP · 使用帮助手册</h3>
       <button class="small" onclick="closeModal('ipHelpModal')">关闭</button>
     </div>
-    <div class="help-body">
+    <div class="help-body" data-i18n-html="ipHelpBody">
       <div class="help-sec">
         <h4>一、推荐操作流程</h4>
         <ol>
@@ -2113,6 +2160,546 @@
 <div id="toast" class="toast"></div>
 
 <script>
+// ---------------- Bilingual i18n (Chinese / English) ----------------
+const I18N_STORAGE_KEY = 'recamera_pro_lab_lang';
+let lang = (localStorage.getItem(I18N_STORAGE_KEY) === 'en') ? 'en' : 'zh';
+function L(zh, en) { return lang === 'en' ? en : zh; }
+
+const DYNAMIC_SKIP_IDS = new Set([
+  'logConsole', 'deviceTableBody', 'fwTableBody', 'batchTargetList', 'progressTableBody',
+  'cfgLibList', 'cfgTargetList', 'cfgProgressTableBody', 'pwdTargetList', 'pwdTemplatePreview',
+  'pwdProgressTableBody', 'ipTargetList', 'ipTemplatePreview', 'ipProgressTableBody', 'probeGrid',
+  'toast', 'nicSelect', 'batchFwSelect', 'cfgSourceSelect', 'probeNicSelect',
+  'langBtnZh', 'langBtnEn', 'setLangSelect'
+]);
+
+const I18N_HTML_EN = {
+  noticeConfig: `
+    <div>1. After tuning image, encoding, OSD, recording/alert settings, and models on 1 reference device, export <code>config.tar</code> and clone it to multiple devices of the same model (using built-in atomic <code>/config/export</code> and <code>/config/upload</code> APIs).</div>
+    <div>2. Export &amp; import automatically protect each target device's login password, SSL certificate, and private key. Batch import enables device-side <code>preserve_network=1</code> by default to <b>keep each device's existing IP / DNS / Wi-Fi settings</b> without overwriting planned network configs.</div>
+  `,
+  noticePassword: `
+    <div>1. Passwords must be at least 6 characters and include at least 3 of: uppercase, lowercase, digits, and special characters. Changing the <code>admin</code> password automatically syncs the underlying <code>root</code> password.</div>
+    <div>2. New passwords are automatically synced into this session's in-memory credentials upon success. Exported templates leave current/new password columns blank and never export plaintext passwords.</div>
+  `,
+  noticeIP: `
+    <div>1. Assign static IP / netmask / gateway / DNS or switch to DHCP per device via CSV template, or auto-assign sequential static IPs online. Use <b>Available IP Check</b> on the right first to verify free addresses and avoid conflicts.</div>
+    <div>2. IP changes take effect immediately on the device (when switching to another subnet, move your PC to that subnet to reconnect).</div>
+  `,
+  recoveryGuide: `
+    1. <b>Zero Firewall Friction</b>: Uploads use outbound PC-initiated streaming / 512 KB resumable chunks—no inbound HTTP port needs to be opened on the host PC.<br/>
+    2. <b>Power-Loss Resume</b>: Before flashing partitions, the device writes a persistent BCB flag to <code>misc</code> so Recovery automatically resumes flashing after power restoration.<br/>
+    3. <b>Single-Slot Warning (No A/B)</b>: Always test a new firmware build on 1 canary device first, then select all for synchronized batch rollout.<br/>
+    4. <b>DHCP-Safe Verification</b>: Post-reboot verification tracks devices by MAC / SN, reliably confirming success even if DHCP assigns a new IP.
+  `,
+  pwdHelpBody: `
+    <div class="help-sec">
+      <h4>1. Prerequisites &amp; Password Policy</h4>
+      <ul>
+        <li><b>Complexity Policy</b>: At least <b>6 characters</b> containing at least <b>3 categories</b> among <b>uppercase, lowercase, digits, and special characters</b> (no control characters). Example: <code>ReCam@2026</code>.</li>
+        <li><b>Account Sync</b>: Only the <code>admin</code> account password is changed; the device atomically updates the underlying SSH <code>root</code> password as well.</li>
+        <li><b>Security &amp; Credential Sync</b>: Passwords are encrypted with the device's RSA public key in transit. New passwords are saved to this session's in-memory credentials for subsequent OTA/Config operations and are never written to disk in plaintext.</li>
+      </ul>
+    </div>
+    <div class="help-sec">
+      <h4>2. Method 1: Online Modify (Unified New Password)</h4>
+      <ol>
+        <li>Scan cameras in <b>Devices</b> or click <b>Refresh Devices</b>, then check the <b>reachable devices</b> on the left (filter by IP / MAC / SN using the search box).</li>
+        <li>Select the <b>Online Modify</b> tab on the right:
+          <ul>
+            <li><b>Current Password (Optional)</b>: Leave blank to use each device's per-device credential first, falling back to <b>Default Creds</b>. If provided, it takes priority. <b>Unactivated devices</b> automatically activate using the factory password and set the new password.</li>
+            <li><b>New / Confirm Password</b>: Enter a compliant target password.</li>
+            <li><b>Sync Default Password</b>: When checked, updates this session's global default password once at least 1 device succeeds.</li>
+          </ul>
+        </li>
+        <li>Click <b>Apply Changes</b> and monitor per-device progress in the table below.</li>
+      </ol>
+    </div>
+    <div class="help-sec">
+      <h4>3. Method 2: Template Modify (Per-Device Passwords via CSV)</h4>
+      <ol>
+        <li><b>Step 1: Export Template</b>
+          <ul>
+            <li><b>Export Selected</b>: Exports selected devices (or all discovered devices if none selected) with IP, Port, MAC, SN, and Username into CSV, leaving Current/New Password columns blank.</li>
+            <li><b>Export Blank Template</b>: Exports a UTF-8 BOM CSV with 1 sample row (opens cleanly in Excel).</li>
+          </ul>
+        </li>
+        <li><b>Step 2: Fill CSV Columns</b>
+          <table class="help-table">
+            <thead>
+              <tr><th style="width:130px">Column</th><th style="width:72px">Required</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>IP地址</code> / IP</td><td>Required</td><td>Target device IPv4 address, e.g. <code>192.168.8.101</code></td></tr>
+              <tr><td><code>端口</code> / Port</td><td>Optional</td><td>Defaults to <code>443</code> (use <code>80</code> for HTTP; auto-detected)</td></tr>
+              <tr><td><code>MAC</code> / <code>SN</code></td><td>Optional</td><td>Auto-filled on export to match inventory entries accurately</td></tr>
+              <tr><td><code>用户名</code> / User</td><td>Optional</td><td>Defaults to <code>admin</code></td></tr>
+              <tr><td><code>原密码</code> / OldPwd</td><td>Optional</td><td>Current password; blank uses default/per-device credential (or factory password if unactivated)</td></tr>
+              <tr><td><code>新密码</code> / NewPwd</td><td>Required</td><td>New password (&ge; 6 chars, &ge; 3 character categories)</td></tr>
+            </tbody>
+          </table>
+        </li>
+        <li><b>Step 3: Import &amp; Execute</b>
+          <ul>
+            <li>Click <b>Import Template</b> to select the <code>.csv</code> file. Rows are validated immediately without displaying plaintext passwords.</li>
+            <li>Enable <b>Auto-add unlisted devices</b> to include IPs not yet discovered.</li>
+            <li>Click <b>Confirm</b> to execute concurrently, then use <b>Export Results</b> for a password-free audit report.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+    <div class="help-sec" style="margin-bottom:0;">
+      <h4>4. Troubleshooting (FAQ)</h4>
+      <ul>
+        <li><b>Wrong password / HTTP 401</b>: Verify the device's current password. If devices have different passwords, use <b>Template Modify</b> or set per-device credentials in <b>Devices</b>.</li>
+        <li><b>Device greyed out on the left</b>: The device is on a different subnet. Switch NIC or configure L3 routing in <b>Search Settings</b>.</li>
+        <li><b>CSV format error after Excel save</b>: Save as <b>CSV UTF-8 (Comma delimited)</b>, not <code>.xlsx</code>. Wrap passwords containing commas <code>,</code> in double quotes.</li>
+        <li><b>What happens on Cancel?</b>: Stops queued devices only; devices already updated keep their new password and synced session credential.</li>
+      </ul>
+    </div>
+  `,
+  ipHelpBody: `
+    <div class="help-sec">
+      <h4>1. Recommended Workflow</h4>
+      <ol>
+        <li>Scan cameras in <b>Devices</b> or click <b>Refresh Devices</b>, and make sure <b>Default Creds</b> (or per-device credentials) has the admin password configured.</li>
+        <li>Click <b>Available IP Check</b> to scan the target subnet and inspect <b>Free (white)</b> vs <b>Occupied (red)</b> addresses before assigning IPs.</li>
+        <li>Choose <b>Template Modify</b> (exact per-device mapping) or <b>Online Modify</b> (sequential static IPs / batch switch to DHCP).</li>
+      </ol>
+    </div>
+    <div class="help-sec">
+      <h4>2. Method 1: Template Modify (Exact Per-Device CSV)</h4>
+      <ol>
+        <li><b>Step 1: Export Template</b>
+          <ul>
+            <li><b>Export Selected</b>: Exports selected devices (or all discovered devices) with current IP, Port, MAC, SN, Netmask, and Gateway into UTF-8 BOM CSV.</li>
+            <li><b>Export Blank Template</b>: Exports a template with sample <code>static</code> and <code>dhcp</code> rows.</li>
+          </ul>
+        </li>
+        <li><b>Step 2: CSV Column Reference</b>
+          <table class="help-table">
+            <thead>
+              <tr><th style="width:146px">Column</th><th style="width:76px">Required</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>原IP地址</code></td><td>Required</td><td>Current reachable IPv4 address of the device</td></tr>
+              <tr><td><code>端口</code></td><td>Optional</td><td>Defaults to <code>443</code> (enter <code>80</code> for HTTP; auto-detected)</td></tr>
+              <tr><td><code>MAC</code> / <code>SN</code></td><td>Optional</td><td>Auto-filled on export to match inventory accurately</td></tr>
+              <tr><td><code>目标模式(static/dhcp)</code></td><td>Required</td><td><code>static</code> or <code>dhcp</code></td></tr>
+              <tr><td><code>目标IP地址</code></td><td>If static</td><td>New static IPv4; duplicate targets in the CSV are rejected automatically</td></tr>
+              <tr><td><code>子网掩码</code> / <code>网关</code></td><td>If static</td><td>Defaults to <code>255.255.255.0</code> and <code>x.x.x.1</code>; must match target subnet</td></tr>
+              <tr><td><code>DNS1</code> / <code>DNS2</code></td><td>Optional</td><td>If both blank in static mode, defaults to the gateway IP</td></tr>
+            </tbody>
+          </table>
+        </li>
+        <li><b>Step 3: Import &amp; Archive Results</b>
+          <ul>
+            <li><b>Auto-add unlisted devices</b>: Adds IPs from CSV that were not yet scanned.</li>
+            <li><b>Auto-export results locally</b>: Saves a timestamped CSV report automatically; click <b>Open Folder</b> to inspect.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+    <div class="help-sec">
+      <h4>3. Method 2: Online Modify (Sequential Static IP / DHCP)</h4>
+      <ul>
+        <li><b>Sequential Static IP</b>: Assigns consecutive IPv4 addresses sorted by current IP, automatically skipping network (<code>.0</code>), broadcast (<code>.255</code>), gateway, and host PC IPs.</li>
+        <li><b>Switch All to DHCP</b>: Switches wired LAN and DNS to DHCP and reports the newly leased IP.</li>
+      </ul>
+    </div>
+    <div class="help-sec" style="margin-bottom:0;">
+      <h4>4. FAQ</h4>
+      <ul>
+        <li><b>How to fix cross-subnet devices (e.g. 192.168.246.x) without changing PC IP?</b>: If the camera is in the same L2 switch broadcast domain and discovered via multicast, click <b>Set IP</b> in <b>Devices</b> or check it in <b>Batch IP</b>. The tool automatically uses <b>L2 Multicast RSA-encrypted challenge-response</b> with admin password authentication.</li>
+        <li><b>How does Available IP Check work?</b>: Uses native L2 <code>SendARP</code> on Windows (no admin privileges required, works even when ICMP ping is firewalled) plus TCP probing—typically scanning a full <code>/24</code> in under 2 seconds.</li>
+        <li><b>Why does connection drop when changing to another subnet?</b>: Expected—the device switches to the new IP immediately. Move your PC NIC to the new subnet and click <b>Refresh Devices</b>.</li>
+        <li><b>Can unactivated devices (bFirst=true) change IP?</b>: Same-subnet unactivated devices should be activated first. For cross-subnet multicast IP change on an unactivated device, use the factory password <code>recamera</code>.</li>
+      </ul>
+    </div>
+  `
+};
+
+const ZH_TO_EN = {
+  '批量部署与固件升级': 'Batch Deployment & Fleet Ops',
+  '设备库': 'Devices',
+  '固件库': 'Firmware',
+  '批量升级': 'Batch OTA',
+  '配置克隆': 'Config Clone',
+  '批量改密': 'Batch Password',
+  '批量改IP': 'Batch IP',
+  '运行日志': 'Logs',
+  '设置': 'Settings',
+  'v1.0.0 · RV1126B 系列': 'v1.0.0 · RV1126B Series',
+  '扫描设备': 'Scan Devices',
+  '搜索设置': 'Search Settings',
+  '刷新网卡': 'Refresh NICs',
+  '批量激活': 'Batch Activate',
+  '手动添加': 'Add Manually',
+  '已发现设备': 'Discovered Devices',
+  '同网段可升级 0 台': '0 reachable for upgrade',
+  '已选择': 'Selected',
+  '参与批量升级': 'Queued for batch OTA',
+  '固件版本种类': 'Firmware Versions',
+  '暂无在线设备': 'No online devices',
+  '设备列表': 'Device Inventory',
+  'UDP 组播 239.255.255.250:37029 · 同网段设备方可勾选升级': 'UDP Multicast 239.255.255.250:37029 · Reachable devices eligible for OTA',
+  '设备 IP': 'Device IP',
+  '板型 / 型号': 'Board / Model',
+  '固件版本': 'Firmware',
+  '剩余空间': 'Free Space',
+  '状态': 'Status',
+  '操作': 'Actions',
+  '全选': 'Select All',
+  '清空选择': 'Clear Selection',
+  '移除设备': 'Remove',
+  '前往批量升级': 'Go to Batch OTA',
+  '导入本地固件': 'Import Firmware',
+  '按路径导入': 'Import by Path',
+  '删除已选': 'Remove Selected',
+  '固件数量': 'Firmware Packages',
+  '可用于批量同步升级': 'Ready for synchronized OTA',
+  '当前包大小': 'Active Package Size',
+  '需设备 /userdata 预留双倍空间': 'Requires 2x free space on /userdata',
+  '当前选用固件': 'Active Firmware',
+  '未选择': 'None selected',
+  '请导入 update_ota.tar': 'Please import update_ota.tar',
+  '正在导入固件…': 'Importing firmware…',
+  '固件包列表（自动校验 boot.img / rootfs.img / RK_OTA_update.sh）': 'Firmware Library (auto-validates boot.img / rootfs.img / RK_OTA_update.sh)',
+  '名称': 'Name',
+  '目标版本': 'Target Ver',
+  '大小': 'Size',
+  'MD5 校验值': 'MD5 Checksum',
+  '添加时间': 'Added At',
+  '提示：Recovery 升级为单槽覆写，导入时会自动完成 tar 结构与整包 MD5 校验': 'Tip: Recovery OTA overwrites a single slot; tar structure and full MD5 are verified on import.',
+  '默认凭证': 'Default Creds',
+  '导出失败清单': 'Export Failed CSV',
+  '刷新设备': 'Refresh Devices',
+  '1、批量升级存在风险，建议先选择 1~2 台同型号设备进行测试升级，确认运行正常后再进行大规模升级。': '1. Batch upgrades carry risk. Test on 1–2 devices of the same model first and verify normal operation before rolling out at scale.',
+  '2、升级过程中请确保设备供电稳定、网络正常，避免断电或中断操作。': '2. Ensure stable power and network connectivity throughout the upgrade; avoid power loss or interruption.',
+  '目标设备': 'Target Devices',
+  '清空': 'Clear',
+  '已选 0 台': 'Selected 0',
+  '固件与选项': 'Firmware & Options',
+  '固件包': 'Firmware',
+  '并发烧录数': 'Concurrency',
+  '上限 20 台（千兆有线推荐 10 台；Wi-Fi 网卡自动限 5 台）': 'Max 20 (10 recommended on GbE; auto-capped at 5 on Wi-Fi)',
+  '全部上传校验就绪（READY）后自动同步触发 Recovery 重启': 'Auto-trigger synchronized Recovery reboot once all devices are READY',
+  '不勾选时分为两步：① 先并发限流推送校验（不影响设备运行）；② 手动点击同步刷写重启。': 'When unchecked, runs in 2 stages: ① Concurrent push & verify (non-disruptive); ② Manual synchronized flash & reboot.',
+  '① 并发分发并校验': '① Push & Verify',
+  '② 同步刷写重启': '② Sync Flash & Reboot',
+  '取消': 'Cancel',
+  '请选择固件并勾选同网段已激活设备': 'Select a firmware package and check reachable activated devices',
+  '升级进度': 'Upgrade Progress',
+  '等待启动': 'Idle',
+  '设备': 'Device',
+  '当前阶段 / 详情': 'Stage / Details',
+  '进度': 'Progress',
+  '用时': 'Elapsed',
+  '导入本地 config.tar': 'Import config.tar',
+  '正在导出样板机配置…': 'Exporting template config…',
+  '① 样板机导出与配置库': '① Template Export & Config Library',
+  '从样板机导出': 'Export from Device',
+  '② 批量导入到目标设备': '② Batch Import to Targets',
+  '目标 IP 策略': 'IP Policy',
+  '保留各设备原有 IP / 网络配置（推荐，不覆盖已调网络）': 'Preserve each device\'s existing IP / network (Recommended)',
+  '统一转为 DHCP（适合新拆箱批量初始化）': 'Convert all to DHCP (for fresh out-of-box fleets)',
+  '沿用配置包原样 IP（仅建议单台恢复）': 'Keep archive IP verbatim (single-device restore only)',
+  '设备端原子保留原有有线静态/DHCP、DNS 与 Wi-Fi 配置，零额外带宽（需新固件支持）': 'Device atomically preserves wired static/DHCP, DNS & Wi-Fi with zero extra bandwidth (requires supported firmware)',
+  '导入成功后自动重启设备使配置立即生效': 'Automatically reboot devices after import so settings take effect immediately',
+  '开始批量导入配置': 'Start Batch Config Import',
+  '请先选择配置包并勾选目标设备': 'Select a config package and check target devices',
+  '配置下发进度': 'Config Deployment Progress',
+  '导出结果清单': 'Export Results',
+  '已选 0 台（可达 0 台）': 'Selected 0 (0 reachable)',
+  '批量修改密码': 'Batch Password Change',
+  '? 帮助手册': '? Help Manual',
+  '在线修改': 'Online Modify',
+  '模板修改': 'Template Modify',
+  '在线修改：将左侧勾选的设备批量改为统一新密码；未激活设备将自动使用出厂密码完成激活。': 'Online Modify: Set a unified new password for checked devices; unactivated devices are activated using the factory password.',
+  '原密码': 'Current Pwd',
+  '新密码': 'New Pwd',
+  '确认新密码': 'Confirm Pwd',
+  '修改成功后同步更新软件默认登录密码': 'Sync global default password in this session after success',
+  '确定修改': 'Apply Changes',
+  '请勾选左侧设备并输入新密码': 'Select devices on the left and enter a new password',
+  '模板修改：适合设备原密码或目标新密码不一致的场景，支持导出已有 IP 列表后离线填写导入。': 'Template Modify: Ideal when devices have different current or target passwords. Export devices to CSV, edit offline, and import.',
+  '导出模板': 'Export Template',
+  '导出已选设备': 'Export Selected',
+  '导出空模板': 'Export Blank Template',
+  '模板本地填写完成后，导入模板': 'After editing the CSV locally, import it below',
+  '导入模板': 'Import Template',
+  '未在设备列表中设备自动添加': 'Auto-add unlisted devices from CSV',
+  '确定': 'Confirm',
+  '修改结果与进度': 'Results & Progress',
+  '方式 / 账号': 'Mode / User',
+  '批量修改IP': 'Batch IP Modify',
+  '可用IP检测': 'Available IP Check',
+  '模板修改：通过导出已有设备列表或空模板离线填写目标 IP / 掩码 / 网关 / DHCP 后导入批量修改。': 'Template Modify: Export devices or a blank CSV, fill target IP / netmask / gateway / DHCP offline, then import to apply.',
+  '模板本地填写完成后，导入模板。': 'After editing the CSV locally, import it below.',
+  '结果自动导出至本地': 'Auto-export results locally',
+  '打开文件夹': 'Open Folder',
+  '在线修改：将左侧勾选的已激活设备按顺序分配连续静态 IP，或统一切换为 DHCP。': 'Online Modify: Assign sequential static IPs to checked devices or switch all to DHCP.',
+  '配置方式': 'Mode',
+  '批量递增静态 IP（自动跳过网关与本机 IP）': 'Sequential Static IP (skips gateway & host IP)',
+  '统一切换为 DHCP 自动获取': 'Switch All to DHCP',
+  '起始 IP': 'Start IP',
+  '选空闲IP': 'Pick Free IP',
+  '子网掩码': 'Netmask',
+  '网关': 'Gateway',
+  'DNS（可选）': 'DNS (Opt.)',
+  '请勾选左侧可达且已激活设备': 'Select reachable or multicast-visible devices on the left',
+  '原设备': 'Source Device',
+  '目标配置': 'Target Config',
+  '清空显示': 'Clear View',
+  '导出日志文件': 'Export Log File',
+  '基础设置与默认凭证': 'General Settings & Default Credentials',
+  '界面语言': 'Language',
+  '默认用户名': 'Default User',
+  '默认密码': 'Default Pwd',
+  '默认凭证与「批量升级 → 默认凭证」共用同一组值，仅保存在当前内存会话中，不落明文磁盘；如个别设备密码不同，可在设备库该行单独设置。': 'Shared with Default Creds across all pages and kept in memory only (never saved to disk in plaintext). Set per-device credentials in Devices if needed.',
+  '同时烧录/分发上限为 20 台（千兆有线推荐 10 台；切换 Wi-Fi 网卡时上限自动降至 5 台）。': 'Concurrent push limit is 20 (10 recommended on GbE; auto-capped at 5 on Wi-Fi).',
+  '组播发现端口': 'Mcast Port',
+  '保存设置': 'Save Settings',
+  '单槽 Recovery 同步升级说明': 'Single-Slot Recovery Synchronized OTA Notes',
+  '在线设备 0 台 · 已选择 0 台 · 固件库 0 个': 'Online 0 · Selected 0 · Firmware 0',
+  '局域网组播扫描就绪': 'LAN multicast discovery ready',
+  '首次批量升级建议（金丝雀试刷）': 'Canary Test Recommendation',
+  'reCamera Pro 采用': 'reCamera Pro uses ',
+  '单分区 Recovery 升级（无 A/B 自动回滚）': 'single-slot Recovery OTA (no A/B auto-rollback)',
+  '。断电可自动续刷，但如果新固件本身存在启动或网络问题，同时升级多台存在批量失联风险。': '. Power loss resumes automatically, but a faulty firmware image may take multiple cameras offline at once.',
+  '当前已勾选': 'You have selected',
+  '台设备，且该固件包尚未在本会话中验证过。': 'device(s), and this firmware package has not been verified in this session yet.',
+  '建议先仅选': 'Recommended: test on',
+  '1 台样机': '1 canary device',
+  '完成升级验证，确认正常后再全选同步更新。': 'first, then upgrade the remaining fleet once verified.',
+  '已知晓风险，全部开始': 'Proceed with All',
+  '仅选第 1 台试刷（推荐）': 'Test 1st Device Only (Rec.)',
+  '批量初始化未激活设备密码': 'Batch Activate Unactivated Devices',
+  '将为当前同网段内': 'Set an initial admin password for',
+  '台出厂未激活设备（bFirst=true）设置统一管理员初始密码，激活成功后自动缓存新密码。': 'unactivated same-subnet device(s) (bFirst=true). The password will be cached in memory on success.',
+  '新初始密码': 'Initial Pwd',
+  '开始批量激活': 'Activate All',
+  '默认登录凭证': 'Default Login Credentials',
+  '用于向同网段已激活设备批量登录并推送固件。': 'Used to authenticate and manage activated devices in batch operations.',
+  '用户名': 'Username',
+  '密码': 'Password',
+  '保存凭证': 'Save Credentials',
+  '单台独立登录凭证': 'Per-Device Credentials',
+  '目标设备：': 'Target Device: ',
+  '保存': 'Save',
+  '手动添加设备': 'Add Device Manually',
+  '当设备位于跨路由器网段或未开启组播发现时，可直接填入 IP 添加。': 'Add a camera directly by IP when across a router or when multicast discovery is disabled.',
+  '端口': 'Port',
+  '使用 HTTPS 连接': 'Use HTTPS',
+  '添加': 'Add',
+  '默认点击「扫描设备」直接执行当前网段组播发现；如需跨路由器 / 跨 VLAN 扫描，请勾选「其他网段搜索」设置起止 IP（组播与单播发现均为免鉴权只读探测，无需填写设备密码）。': 'By default, Scan Devices runs L2 multicast on the active NIC. Enable Other Subnet Scan for routed/cross-VLAN IP ranges (both multicast & unicast discovery are unauthenticated read-only probes).',
+  '当前网段搜索（UDP 组播）': 'Current Subnet (UDP Multicast)',
+  '其他网段搜索（跨路由单播）': 'Other Subnet (Routed Unicast)',
+  '结束 IP': 'End IP',
+  '说明：向区间内每个 IP 并发发送 UDP 单播探测包（单次上限 4096 个 IP，一个 /24 网段约 1.5 秒完成），无需认证。': 'Sends concurrent UDP unicast probes across the IP range (max 4,096 IPs per scan; ~1.5s for a /24), no authentication required.',
+  '仅保存': 'Save Only',
+  '确定并立即扫描': 'Save & Scan Now',
+  '按本机路径导入固件包': 'Import Firmware by Local Path',
+  '直接读取本机磁盘上的': 'Reads',
+  '，无需复制文件，速度最快。': ' directly from local disk without copying (fastest).',
+  '固件路径': 'File Path',
+  '校验并导入': 'Validate & Import',
+  '批量修改密码 · 使用帮助手册': 'Batch Password · Help Manual',
+  '关闭': 'Close',
+  '我知道了': 'Got It',
+  'IP检测工具': 'Available IP Checker',
+  '网卡': 'Network Adapter',
+  '本机IP地址': 'Host IP',
+  '起始IP': 'Start IP',
+  '结束IP': 'End IP',
+  '开始检测': 'Start Check',
+  '重置': 'Reset',
+  '提示：点击右侧白色空闲格子可快速复制该 IP 并填入「在线修改」起始 IP。': 'Tip: Click any white free cell to copy the IP and auto-fill the Start / Target IP field.',
+  '检测结果': 'Scan Results',
+  '等待检测': 'Ready',
+  '导出': 'Export',
+  '总计 0': 'Total 0',
+  '空闲': 'Free',
+  '占用': 'Used',
+  '待检测': 'Pending',
+  '批量修改 IP · 使用帮助手册': 'Batch IP · Help Manual',
+  '跨网段二层组播改 IP': 'Cross-Subnet L2 Multicast IP Change',
+  '与本机不在同一网段，将按 MAC 通过二层组播 RSA 加密挑战-应答直接修改 IP（无需改动电脑网卡 IP）。': 'is on a different subnet from this PC. Its IP will be updated by MAC via L2 multicast RSA challenge-response (no PC NIC change needed).',
+  '改为同网段静态 IP（推荐）': 'Set Same-Subnet Static IP (Recommended)',
+  '一键切换为 DHCP 自动获取': 'Switch to DHCP Automatically',
+  '目标 IP': 'Target IP',
+  '管理员密码': 'Admin Pwd',
+  '立即修改': 'Apply Now',
+  // Placeholders & titles
+  '搜索 IP / MAC / SN': 'Search IP / MAC / SN',
+  '留空自动使用软件默认/独立凭证': 'Blank = use default or per-device credential',
+  '显示/隐藏明文': 'Show / Hide password',
+  '至少6位，含大小写/数字/特殊字符至少3类': 'Min 6 chars, at least 3 of upper/lower/digit/symbol',
+  '请再次输入新密码': 'Re-enter new password',
+  '请选择已填写完成的 .csv 模板文件': 'Select completed .csv template file',
+  '例如 192.168.8.150': 'e.g. 192.168.8.150',
+  '例如 192.168.8.1': 'e.g. 192.168.8.1',
+  '首选 DNS（留空默认同网关）': 'Primary DNS (blank = gateway)',
+  '备用 DNS（可选）': 'Secondary DNS (optional)',
+  '用于登录已激活的 reCamera Pro 设备': 'Admin password for activated reCamera Pro cameras',
+  '输入管理员密码': 'Enter admin password',
+  '留空则使用全局默认密码': 'Leave blank to use global default password',
+  '例如 192.168.10.21': 'e.g. 192.168.10.21',
+  '例如 192.168.1.1': 'e.g. 192.168.1.1',
+  '例如 192.168.1.254': 'e.g. 192.168.1.254',
+  '例如 D:\\firmware\\update_ota.tar': 'e.g. D:\\firmware\\update_ota.tar',
+  '可选，如 V1.3.2（用于重启后核对）': 'Optional, e.g. V1.3.2 (for post-reboot verification)',
+  '首选 DNS（留空同网关）': 'Primary DNS (blank = gateway)',
+  '备用 DNS': 'Secondary DNS'
+};
+
+function isInsideSkipContainer(node) {
+  let el = node.nodeType === 1 ? node : node.parentElement;
+  while (el && el !== document.body) {
+    if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return true;
+    if (el.hasAttribute && el.hasAttribute('data-i18n-html')) return true;
+    if (el.id && DYNAMIC_SKIP_IDS.has(el.id)) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+
+function translateStaticDOM() {
+  // 1. Rich HTML blocks
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const key = el.getAttribute('data-i18n-html');
+    if (el._zhHtml === undefined) el._zhHtml = el.innerHTML;
+    el.innerHTML = (lang === 'en' && I18N_HTML_EN[key]) ? I18N_HTML_EN[key] : el._zhHtml;
+  });
+
+  // 2. Static text nodes
+  const cjkRe = /[\u4e00-\u9fff]/;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (isInsideSkipContainer(node)) continue;
+    if (node._zhRaw === undefined) {
+      if (!cjkRe.test(node.nodeValue || '')) continue;
+      node._zhRaw = node.nodeValue;
+    }
+    if (lang === 'zh') {
+      node.nodeValue = node._zhRaw;
+    } else {
+      const m = node._zhRaw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      const lead = m ? m[1] : '';
+      const core = m ? m[2].replace(/\s+/g, ' ').trim() : node._zhRaw.trim();
+      const trail = m ? m[3] : '';
+      if (ZH_TO_EN[core] !== undefined) {
+        node.nodeValue = lead + ZH_TO_EN[core] + trail;
+      }
+    }
+  }
+
+  // 3. Static attributes (placeholder / title)
+  document.querySelectorAll('[placeholder],[title]').forEach(el => {
+    if (isInsideSkipContainer(el)) return;
+    if (el.hasAttribute('placeholder')) {
+      if (el._zhPlaceholder === undefined) el._zhPlaceholder = el.getAttribute('placeholder') || '';
+      const raw = el._zhPlaceholder;
+      el.setAttribute('placeholder', (lang === 'en' && ZH_TO_EN[raw]) ? ZH_TO_EN[raw] : raw);
+    }
+    if (el.hasAttribute('title')) {
+      if (el._zhTitle === undefined) el._zhTitle = el.getAttribute('title') || '';
+      const raw = el._zhTitle;
+      el.setAttribute('title', (lang === 'en' && ZH_TO_EN[raw]) ? ZH_TO_EN[raw] : raw);
+    }
+  });
+}
+
+// Translate common live backend task status phrases when UI is in English
+function trServerMsg(msg) {
+  if (!msg || lang !== 'en') return msg || '-';
+  const exact = {
+    '等待启动': 'Idle',
+    '排队等待...': 'Queued...',
+    '排队中': 'Queued',
+    '排队等待中...': 'Queued...',
+    '排队等待下发...': 'Queued...',
+    '正在登录鉴权…': 'Authenticating…',
+    '正在登录设备...': 'Authenticating...',
+    '正在上传固件...': 'Uploading firmware...',
+    '正在校验远端 MD5...': 'Verifying remote MD5...',
+    '已就绪，等待触发 Recovery 重启': 'READY — awaiting Recovery reboot',
+    '已触发 Recovery 重启，等待设备刷写并重新上线...': 'Recovery reboot triggered; waiting for flash & reconnect...',
+    '正在导出样板机配置…': 'Exporting template config…',
+    '正在校验固件…': 'Validating firmware…',
+    '正在导入固件…': 'Importing firmware…',
+    '配置已原子导入并触发重启': 'Config imported atomically; reboot triggered',
+    '配置已原子导入（未重启）': 'Config imported atomically (no reboot)',
+    '密码修改成功（已同步 root 与内存凭证）': 'Password updated (root & session creds synced)',
+    '设备已激活并设置新密码': 'Device activated with new password',
+    '已取消': 'Cancelled',
+    '任务已取消': 'Task cancelled'
+  };
+  if (exact[msg]) return exact[msg];
+  return msg
+    .replace(/^正在校验固件\s*/, 'Validating firmware ')
+    .replace(/^正在上传本地固件\s*/, 'Uploading firmware ')
+    .replace(/\s*到软件…$/, ' to app…')
+    .replace(/^排队等待\s*/, 'Queued ')
+    .replace(/^正在登录\s*/, 'Authenticating ')
+    .replace(/^正在下发二层组播加密改 IP 指令/, 'Sending L2 multicast encrypted IP command')
+    .replace(/^正在通过二层组播修改 IP/, 'Changing IP via L2 multicast')
+    .replace(/^二层组播改 IP 成功/, 'L2 multicast IP changed')
+    .replace(/^修改成功/, 'Updated successfully')
+    .replace(/^导入成功/, 'Imported successfully')
+    .replace(/^上传中/, 'Uploading')
+    .replace(/^校验中/, 'Verifying')
+    .replace(/^等待设备重启上线/, 'Waiting for device reboot');
+}
+
+function updateConcurrencyHints() {
+  const maxC = getMaxConcurrency();
+  const isWifi = !!(state.selectedIface && state.selectedIface.isWireless);
+  document.getElementById('batchConcurrency').max = maxC;
+  document.getElementById('setConcurrency').max = maxC;
+  document.getElementById('batchConcurrencyHint').textContent = isWifi
+    ? L(`当前为 Wi-Fi 网卡，并发烧录上限 ${maxC} 台（推荐 4 台）`, `Wi-Fi adapter active: max concurrency ${maxC} (4 recommended)`)
+    : L(`上限 ${maxC} 台（千兆有线推荐 10 台；Wi-Fi 网卡自动限 5 台）`, `Max ${maxC} (10 recommended on GbE; auto-capped at 5 on Wi-Fi)`);
+  document.getElementById('setConcurrencyHint').textContent = isWifi
+    ? L(`当前已选 Wi-Fi 网卡，同时烧录/分发上限自动限制为 ${maxC} 台（推荐 4 台）。`, `Wi-Fi adapter selected: concurrency is automatically capped at ${maxC} (4 recommended).`)
+    : L(`同时烧录/分发上限为 ${maxC} 台（千兆有线推荐 10 台；切换 Wi-Fi 网卡时上限自动降至 5 台）。`, `Concurrent push limit is ${maxC} (10 recommended on GbE; auto-capped at 5 on Wi-Fi).`);
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  const docTitle = L('reCameraPro Lab — 批量部署与固件升级', 'reCameraPro Lab — Batch Deployment & Fleet Ops');
+  document.title = docTitle;
+  if (typeof window.setNativeWindowTitle === 'function') {
+    try { window.setNativeWindowTitle(docTitle); } catch (_) {}
+  }
+
+  const btnZh = document.getElementById('langBtnZh');
+  const btnEn = document.getElementById('langBtnEn');
+  if (btnZh) btnZh.classList.toggle('active', lang === 'zh');
+  if (btnEn) btnEn.classList.toggle('active', lang === 'en');
+  const sel = document.getElementById('setLangSelect');
+  if (sel) sel.value = lang;
+
+  translateStaticDOM();
+  updateCfgIPModeHint();
+  updateConcurrencyHints();
+  const scanBtn = document.getElementById('scanBtn');
+  if (scanBtn && !scanBtn.disabled) scanBtn.textContent = L('扫描设备', 'Scan Devices');
+  const nicSel = document.getElementById('nicSelect');
+  if (nicSel && !allInterfaces.length) {
+    nicSel.innerHTML = `<option value="">${L('未检测到可用 IPv4 网卡', 'No IPv4 network adapter found')}</option>`;
+  }
+  lastProbeRenderSig = '';
+  renderAll();
+}
+
+function setLang(newLang) {
+  lang = (newLang === 'en') ? 'en' : 'zh';
+  try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (_) {}
+  applyLanguage();
+}
+
 let state = { devices: [], firmwareLibrary: [], logs: [], canaryVerified: false, busy: false, phase: 'idle' };
 let allInterfaces = [];
 let selectedMACs = new Set();
@@ -2133,21 +2720,24 @@ let lastFwImportDoneKey = '';
 let cfgExportHideTimer = null;
 let lastCfgExportDoneKey = '';
 
-const pillMap = {
-  DISCOVERED:      ['在线', 'pill-ok'],
-  SUBNET_MISMATCH: ['跨网段', 'pill-idle'],
-  UNACTIVATED:     ['未激活', 'pill-warn'],
-  QUEUED:          ['排队中', 'pill-idle'],
-  UPLOADING:       ['上传中', 'pill-info'],
-  VERIFYING:       ['校验中', 'pill-info'],
-  READY:           ['已就绪 READY', 'pill-ok'],
-  UPLOAD_FAILED:   ['上传失败', 'pill-err'],
-  REBOOTING:       ['触发重启', 'pill-warn'],
-  VERIFY_POLLING:  ['刷写验收中', 'pill-warn'],
-  SUCCESS:         ['升级成功', 'pill-ok'],
-  NOT_APPLIED:     ['未生效', 'pill-warn'],
-  TIMEOUT_OFFLINE: ['超时离线', 'pill-err'],
-};
+function getPill(st) {
+  const m = {
+    DISCOVERED:      [L('在线', 'Online'), 'pill-ok'],
+    SUBNET_MISMATCH: [L('跨网段', 'Cross-Subnet'), 'pill-idle'],
+    UNACTIVATED:     [L('未激活', 'Unactivated'), 'pill-warn'],
+    QUEUED:          [L('排队中', 'Queued'), 'pill-idle'],
+    UPLOADING:       [L('上传中', 'Uploading'), 'pill-info'],
+    VERIFYING:       [L('校验中', 'Verifying'), 'pill-info'],
+    READY:           [L('已就绪 READY', 'READY'), 'pill-ok'],
+    UPLOAD_FAILED:   [L('上传失败', 'Upload Failed'), 'pill-err'],
+    REBOOTING:       [L('触发重启', 'Rebooting'), 'pill-warn'],
+    VERIFY_POLLING:  [L('刷写验收中', 'Flashing'), 'pill-warn'],
+    SUCCESS:         [L('升级成功', 'Upgraded'), 'pill-ok'],
+    NOT_APPLIED:     [L('未生效', 'Not Applied'), 'pill-warn'],
+    TIMEOUT_OFFLINE: [L('超时离线', 'Timed Out'), 'pill-err'],
+  };
+  return m[st] || [st, 'pill-idle'];
+}
 
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -2211,7 +2801,7 @@ async function saveSearchSettings(scanNow) {
       body: JSON.stringify({ enableMulticast, enableIpRange, startIp, endIp })
     });
     closeModal('searchSettingsModal');
-    toast('搜索设置已保存');
+    toast(L('搜索设置已保存', 'Search settings saved'));
     if (scanNow) await scanDevices();
   } catch (e) {
     toast(e.message);
@@ -2226,7 +2816,7 @@ async function loadInterfaces() {
     const list = res.interfaces || [];
     allInterfaces = list;
     if (!list.length) {
-      sel.innerHTML = '<option value="">未检测到可用 IPv4 网卡</option>';
+      sel.innerHTML = `<option value="">${L('未检测到可用 IPv4 网卡', 'No IPv4 network adapter found')}</option>`;
       return;
     }
     list.forEach(i => {
@@ -2241,7 +2831,7 @@ async function loadInterfaces() {
       await selectInterface();
     }
   } catch (e) {
-    toast('获取网卡失败: ' + e.message);
+    toast(L('获取网卡失败: ', 'Failed to list NICs: ') + e.message);
   }
 }
 
@@ -2254,8 +2844,10 @@ async function selectInterface() {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ key })
     });
-    document.getElementById('nicSubHint').textContent =
-      `已绑定 ${info.name} (${info.cidr}) · UDP 组播 239.255.255.250:${state.multicastPort || 37029}`;
+    document.getElementById('nicSubHint').textContent = L(
+      `已绑定 ${info.name} (${info.cidr}) · UDP 组播 239.255.255.250:${state.multicastPort || 37029}`,
+      `Bound ${info.name} (${info.cidr}) · UDP Multicast 239.255.255.250:${state.multicastPort || 37029}`
+    );
   } catch (e) {
     toast(e.message);
   }
@@ -2264,20 +2856,20 @@ async function selectInterface() {
 async function scanDevices() {
   const btn = document.getElementById('scanBtn');
   btn.disabled = true;
-  btn.textContent = '扫描中…';
+  btn.textContent = L('扫描中…', 'Scanning…');
   const sc = state.searchConfig || { enableMulticast: true, enableIpRange: false };
-  let scanMsg = '正在发送当前网段组播探测…';
-  if (sc.enableMulticast && sc.enableIpRange) scanMsg = '正在执行当前网段组播 + 跨网段单播扫描…';
-  else if (sc.enableIpRange) scanMsg = `正在扫描跨网段 IP (${sc.startIp} ~ ${sc.endIp})…`;
+  let scanMsg = L('正在发送当前网段组播探测…', 'Sending L2 multicast discovery probe…');
+  if (sc.enableMulticast && sc.enableIpRange) scanMsg = L('正在执行当前网段组播 + 跨网段单播扫描…', 'Running multicast + cross-subnet unicast scan…');
+  else if (sc.enableIpRange) scanMsg = L(`正在扫描跨网段 IP (${sc.startIp} ~ ${sc.endIp})…`, `Scanning IP range (${sc.startIp} ~ ${sc.endIp})…`);
   document.getElementById('sbRight').textContent = scanMsg;
   try {
     await api('/api/scan', { method: 'POST' });
-    toast('设备扫描完成');
+    toast(L('设备扫描完成', 'Device scan completed'));
   } catch (e) {
-    toast('扫描失败: ' + e.message);
+    toast(L('扫描失败: ', 'Scan failed: ') + e.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '扫描设备';
+    btn.textContent = L('扫描设备', 'Scan Devices');
   }
 }
 
@@ -2290,10 +2882,10 @@ async function importFirmwareClick() {
     }
     if (res.cancelled) return;
     const pkg = res.package;
-    if (pkg && !pkg.valid) toast('校验未通过: ' + pkg.validationError);
-    else if (pkg) toast('固件导入并校验成功: ' + pkg.fileName);
+    if (pkg && !pkg.valid) toast(L('校验未通过: ', 'Validation failed: ') + pkg.validationError);
+    else if (pkg) toast(L('固件导入并校验成功: ', 'Firmware imported & verified: ') + pkg.fileName);
   } catch (e) {
-    toast('打开文件框失败: ' + e.message);
+    toast(L('打开文件框失败: ', 'Failed to open file dialog: ') + e.message);
   }
 }
 
@@ -2307,7 +2899,7 @@ async function handleBrowserFile(input) {
     bytesDone: 0,
     bytesTotal: file.size,
     percent: 0,
-    message: `正在上传本地固件 ${file.name} 到软件…`
+    message: L(`正在上传本地固件 ${file.name} 到软件…`, `Uploading firmware ${file.name}…`)
   };
   renderFirmwareImportProgress();
   try {
@@ -2325,7 +2917,7 @@ async function handleBrowserFile(input) {
           bytesDone: ev.loaded,
           bytesTotal: ev.total,
           percent: pct,
-          message: `正在上传本地固件 ${file.name} 到软件…`
+          message: L(`正在上传本地固件 ${file.name} 到软件…`, `Uploading firmware ${file.name}…`)
         };
         renderFirmwareImportProgress();
       };
@@ -2341,15 +2933,15 @@ async function handleBrowserFile(input) {
       };
       xhr.onerror = () => {
         localUploadProg = null;
-        reject(new Error('上传连接中断'));
+        reject(new Error(L('上传连接中断', 'Upload connection interrupted')));
       };
       xhr.send(file);
     });
-    if (!pkg.valid) toast('校验未通过: ' + pkg.validationError);
-    else toast('固件导入成功: ' + pkg.fileName);
+    if (!pkg.valid) toast(L('校验未通过: ', 'Validation failed: ') + pkg.validationError);
+    else toast(L('固件导入成功: ', 'Firmware imported: ') + pkg.fileName);
   } catch (e) {
     localUploadProg = null;
-    toast('导入失败: ' + e.message);
+    toast(L('导入失败: ', 'Import failed: ') + e.message);
   }
   input.value = '';
 }
@@ -2358,17 +2950,17 @@ function openPathModal() { document.getElementById('pathModal').classList.add('s
 async function submitPathFirmware() {
   const path = document.getElementById('pathInput').value.trim();
   const targetVersion = document.getElementById('pathVer').value.trim();
-  if (!path) return toast('请输入固件文件路径');
+  if (!path) return toast(L('请输入固件文件路径', 'Please enter the firmware file path'));
   closeModal('pathModal');
-  toast('正在校验固件并计算 MD5…');
+  toast(L('正在校验固件并计算 MD5…', 'Validating firmware & computing MD5…'));
   try {
     const pkg = await api('/api/firmware/select', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ path, targetVersion })
     });
-    if (!pkg.valid) toast('校验未通过: ' + pkg.validationError);
-    else toast('固件导入成功: ' + pkg.fileName);
+    if (!pkg.valid) toast(L('校验未通过: ', 'Validation failed: ') + pkg.validationError);
+    else toast(L('固件导入成功: ', 'Firmware imported: ') + pkg.fileName);
   } catch (e) {
     toast(e.message);
   }
@@ -2394,14 +2986,14 @@ function toggleAllFw(checked) {
 
 async function removeSelectedFirmwares() {
   const md5s = Array.from(selectedFwMD5s);
-  if (!md5s.length) return toast('请先勾选要删除的固件包');
+  if (!md5s.length) return toast(L('请先勾选要删除的固件包', 'Please select firmware packages to remove'));
   await api('/api/firmware/remove', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ md5s })
   });
   selectedFwMD5s.clear();
-  toast('已移除选中固件');
+  toast(L('已移除选中固件', 'Selected firmware removed'));
 }
 
 function selectAllEligible(checked) {
@@ -2417,7 +3009,7 @@ function toggleDevice(mac, checked) {
 
 async function removeSelectedDevices() {
   const macs = Array.from(selectedMACs);
-  if (!macs.length) return toast('请先勾选要移除的设备');
+  if (!macs.length) return toast(L('请先勾选要移除的设备', 'Please select devices to remove'));
   await api('/api/devices/remove', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -2444,7 +3036,7 @@ async function submitManualDevice() {
       body: JSON.stringify({ ip, port, httpsEnabled })
     });
     closeModal('manualModal');
-    toast('已手动添加设备 ' + ip);
+    toast(L('已手动添加设备 ', 'Device added manually: ') + ip);
   } catch (e) { toast(e.message); }
 }
 
@@ -2466,7 +3058,7 @@ async function saveCredModal() {
     body: JSON.stringify({ username, password })
   });
   closeModal('credModal');
-  toast('默认登录凭证已更新');
+  toast(L('默认登录凭证已更新', 'Default login credentials updated'));
 }
 
 function getMaxConcurrency() {
@@ -2497,9 +3089,12 @@ async function saveSettings() {
     body: JSON.stringify({ username, password, concurrency, multicastPort })
   });
   if (clamped || res.clamped) {
-    toast(`并发烧录上限为 ${res.maxConcurrency || maxC} 台，已自动调整为 ${res.concurrency || concurrency} 台并保存`);
+    toast(L(
+      `并发烧录上限为 ${res.maxConcurrency || maxC} 台，已自动调整为 ${res.concurrency || concurrency} 台并保存`,
+      `Concurrency capped at ${res.maxConcurrency || maxC}; adjusted to ${res.concurrency || concurrency} and saved`
+    ));
   } else {
-    toast('设置已保存');
+    toast(L('设置已保存', 'Settings saved'));
   }
 }
 
@@ -2514,7 +3109,10 @@ async function syncConcurrency(val) {
       body: JSON.stringify({ concurrency: n })
     });
     if (clamped || res.clamped) {
-      toast(`并发烧录上限为 ${res.maxConcurrency || maxC} 台，已自动调整为 ${res.concurrency || n} 台`);
+      toast(L(
+        `并发烧录上限为 ${res.maxConcurrency || maxC} 台，已自动调整为 ${res.concurrency || n} 台`,
+        `Concurrency capped at ${res.maxConcurrency || maxC}; adjusted to ${res.concurrency || n}`
+      ));
     }
   } catch (_) {}
 }
@@ -2539,13 +3137,13 @@ async function saveDevCred() {
       })
     });
     closeModal('devCredModal');
-    toast('已保存该台独立凭证');
+    toast(L('已保存该台独立凭证', 'Per-device credential saved'));
   } catch (e) { toast(e.message); }
 }
 
 function openActivateModal() {
   const unact = (state.devices || []).filter(d => (d.reachable || d.sameSubnet) && d.bFirst);
-  if (!unact.length) return toast('当前可达设备中没有未激活设备');
+  if (!unact.length) return toast(L('当前可达设备中没有未激活设备', 'No unactivated reachable devices found'));
   document.getElementById('unactCount').textContent = unact.length;
   document.getElementById('activateModal').classList.add('show');
 }
@@ -2560,7 +3158,7 @@ async function submitBatchActivate() {
       body: JSON.stringify({ macs, newPassword: pwd })
     });
     closeModal('activateModal');
-    toast('批量激活已执行');
+    toast(L('批量激活已执行', 'Batch activation executed'));
   } catch (e) { toast(e.message); }
 }
 
@@ -2569,8 +3167,8 @@ function onClickStartPush() {
     const d = (state.devices || []).find(x => x.mac === m);
     return d && isEligible(d);
   });
-  if (!macs.length) return toast('请先勾选至少 1 台网络可达且已激活的设备');
-  if (!state.firmware || !state.firmware.valid) return toast('请先在「固件库」导入有效的 update_ota.tar');
+  if (!macs.length) return toast(L('请先勾选至少 1 台网络可达且已激活的设备', 'Select at least 1 reachable activated device'));
+  if (!state.firmware || !state.firmware.valid) return toast(L('请先在「固件库」导入有效的 update_ota.tar', 'Import a valid update_ota.tar in Firmware first'));
 
   pendingPushMACs = macs;
   if (macs.length >= 3 && !state.canaryVerified) {
@@ -2607,29 +3205,32 @@ async function executePush(macs) {
         password: cachedGlobalPass
       })
     });
-    toast(`已启动分发校验（目标 ${macs.length} 台）`);
+    toast(L(`已启动分发校验（目标 ${macs.length} 台）`, `Started push & verify (${macs.length} target(s))`));
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast(L('启动失败: ', 'Start failed: ') + e.message);
   }
 }
 
 async function triggerSyncRecovery() {
   const ready = (state.devices || []).filter(d => d.state === 'READY').map(d => d.mac);
-  if (!ready.length) return toast('当前没有处于 READY（已就绪）状态的设备');
-  if (!confirm(`确认向 ${ready.length} 台已就绪设备同步下发 Recovery 刷写重启指令？\n（如共用 PoE 交换机，请确认总供电功率余量）`)) return;
+  if (!ready.length) return toast(L('当前没有处于 READY（已就绪）状态的设备', 'No devices are currently READY'));
+  if (!confirm(L(
+    `确认向 ${ready.length} 台已就绪设备同步下发 Recovery 刷写重启指令？\n（如共用 PoE 交换机，请确认总供电功率余量）`,
+    `Trigger synchronized Recovery flash & reboot on ${ready.length} READY device(s)?\n(Check PoE switch power budget if sharing a PoE switch.)`
+  ))) return;
   try {
     await api('/api/sync-trigger', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ macs: ready, timeoutSeconds: 240 })
     });
-    toast(`已向 ${ready.length} 台设备同步触发刷写重启`);
+    toast(L(`已向 ${ready.length} 台设备同步触发刷写重启`, `Triggered Recovery flash on ${ready.length} device(s)`));
   } catch (e) { toast(e.message); }
 }
 
 async function cancelJob() {
   await api('/api/cancel', { method: 'POST' });
-  toast('已中止当前任务');
+  toast(L('已中止当前任务', 'Current job cancelled'));
 }
 
 async function clearLogs() { await api('/api/logs/clear', { method: 'POST' }); }
@@ -2672,7 +3273,7 @@ function renderFirmwareImportProgress() {
     fwImportHideTimer = null;
     card.classList.add('show');
     card.classList.remove('error');
-    titleEl.textContent = prog.message || `正在导入 ${prog.fileName || '固件'}…`;
+    titleEl.textContent = prog.message ? trServerMsg(prog.message) : L(`正在导入 ${prog.fileName || '固件'}…`, `Importing ${prog.fileName || 'firmware'}…`);
     const pct = Math.max(0, Math.min(100, prog.percent || 0));
     metaEl.textContent = prog.bytesTotal > 0
       ? `${fmtMB(prog.bytesDone)} / ${fmtMB(prog.bytesTotal)} · ${pct}%`
@@ -2688,11 +3289,11 @@ function renderFirmwareImportProgress() {
     clearTimeout(fwImportHideTimer);
     card.classList.add('show');
     card.classList.toggle('error', prog.stage === 'error');
-    titleEl.textContent = prog.message || (prog.stage === 'error' ? '固件导入失败' : '固件导入完成');
+    titleEl.textContent = prog.message ? trServerMsg(prog.message) : (prog.stage === 'error' ? L('固件导入失败', 'Firmware import failed') : L('固件导入完成', 'Firmware import complete'));
     const pct = prog.stage === 'done' ? 100 : (prog.percent || 0);
     metaEl.textContent = prog.stage === 'done' && prog.bytesTotal > 0
       ? `${fmtMB(prog.bytesTotal)} · 100%`
-      : (prog.stage === 'error' ? '失败' : `${pct}%`);
+      : (prog.stage === 'error' ? L('失败', 'Failed') : `${pct}%`);
     fillEl.style.width = pct + '%';
     fwImportHideTimer = setTimeout(() => {
       card.classList.remove('show', 'error');
@@ -2709,19 +3310,22 @@ function renderFirmwareTable() {
 
   if (state.firmware && state.firmware.valid) {
     document.getElementById('fwStatSize').textContent = (state.firmware.sizeBytes / 1048576).toFixed(1) + ' MB';
-    document.getElementById('fwStatReq').textContent = `需设备 /userdata 剩余 >= ${state.firmware.requiredFreeMB} MB`;
+    document.getElementById('fwStatReq').textContent = L(
+      `需设备 /userdata 剩余 >= ${state.firmware.requiredFreeMB} MB`,
+      `Requires >= ${state.firmware.requiredFreeMB} MB free on /userdata`
+    );
     document.getElementById('fwStatVer').textContent = state.firmware.targetVersion || state.firmware.fileName;
     document.getElementById('fwStatMd5').textContent = 'MD5: ' + state.firmware.md5;
   } else {
     document.getElementById('fwStatSize').textContent = '0 MB';
-    document.getElementById('fwStatReq').textContent = '需设备 /userdata 预留双倍空间';
-    document.getElementById('fwStatVer').textContent = '未选择';
-    document.getElementById('fwStatMd5').textContent = '请导入 update_ota.tar';
+    document.getElementById('fwStatReq').textContent = L('需设备 /userdata 预留双倍空间', 'Requires 2x free space on /userdata');
+    document.getElementById('fwStatVer').textContent = L('未选择', 'None selected');
+    document.getElementById('fwStatMd5').textContent = L('请导入 update_ota.tar', 'Please import update_ota.tar');
   }
 
   const tbody = document.getElementById('fwTableBody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty-tip">点击右上角「导入本地固件」选择 update_ota.tar 升级包</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-tip">${L('点击右上角「导入本地固件」选择 update_ota.tar 升级包', 'Click "Import Firmware" above to select an update_ota.tar package')}</td></tr>`;
   } else {
     tbody.innerHTML = list.map(f => {
       const active = f.md5 === curMD5;
@@ -2733,14 +3337,14 @@ function renderFirmwareTable() {
         <td class="mono">${(f.sizeBytes / 1048576).toFixed(1)} MB</td>
         <td class="mono" style="color:var(--text-secondary)">${f.md5}</td>
         <td class="mono" style="color:var(--text-secondary)">${f.addedAt || '-'}</td>
-        <td>${active ? '<span class="pill pill-ok">当前选用</span>' : `<button class="small" onclick="api('/api/firmware/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({md5:'${f.md5}'})})">选用</button>`}</td>
+        <td>${active ? `<span class="pill pill-ok">${L('当前选用', 'Active')}</span>` : `<button class="small" onclick="api('/api/firmware/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({md5:'${f.md5}'})})">${L('选用', 'Use')}</button>`}</td>
       </tr>`;
     }).join('');
   }
 
   const sel = document.getElementById('batchFwSelect');
   if (!list.length) {
-    sel.innerHTML = '<option value="">尚未导入固件包（请前往「固件库」导入）</option>';
+    sel.innerHTML = `<option value="">${L('尚未导入固件包（请前往「固件库」导入）', 'No firmware imported (go to Firmware to import)')}</option>`;
   } else {
     sel.innerHTML = list.map(f => {
       const label = `${f.targetVersion ? f.targetVersion + ' · ' : ''}${f.fileName} (${(f.sizeBytes/1048576).toFixed(1)} MB)`;
@@ -2759,31 +3363,31 @@ function renderAll() {
   document.getElementById('navDevCount').textContent = devs.length;
   document.getElementById('navReadyCount').textContent = readyCount;
   document.getElementById('statOnline').textContent = devs.length;
-  document.getElementById('statOnlineSub').textContent = `可达可升级 ${reachableCount} 台`;
+  document.getElementById('statOnlineSub').textContent = L(`可达可升级 ${reachableCount} 台`, `${reachableCount} reachable for upgrade`);
   document.getElementById('statSelected').textContent = selCount;
   document.getElementById('statVerCount').textContent = vers.length;
-  document.getElementById('statVerList').textContent = vers.length ? vers.join(' / ') : '暂无在线设备';
+  document.getElementById('statVerList').textContent = vers.length ? vers.join(' / ') : L('暂无在线设备', 'No online devices');
 
   // Update search mode hint bar
   const sc = state.searchConfig || { enableMulticast: true, enableIpRange: false };
   const modeParts = [];
-  if (sc.enableMulticast) modeParts.push(`当前网段组播 (UDP ${state.multicastPort || 37029})`);
-  if (sc.enableIpRange) modeParts.push(`跨网段单播 (${sc.startIp} ~ ${sc.endIp})`);
-  const nicPrefix = state.selectedIface ? `已绑定 ${state.selectedIface.name} (${state.selectedIface.cidr}) · ` : '';
-  document.getElementById('nicSubHint').textContent = nicPrefix + (modeParts.join(' + ') || '未开启搜索方式');
+  if (sc.enableMulticast) modeParts.push(L(`当前网段组播 (UDP ${state.multicastPort || 37029})`, `Current Subnet Multicast (UDP ${state.multicastPort || 37029})`));
+  if (sc.enableIpRange) modeParts.push(L(`跨网段单播 (${sc.startIp} ~ ${sc.endIp})`, `Cross-Subnet Unicast (${sc.startIp} ~ ${sc.endIp})`));
+  const nicPrefix = state.selectedIface ? L(`已绑定 ${state.selectedIface.name} (${state.selectedIface.cidr}) · `, `Bound ${state.selectedIface.name} (${state.selectedIface.cidr}) · `) : '';
+  document.getElementById('nicSubHint').textContent = nicPrefix + (modeParts.join(' + ') || L('未开启搜索方式', 'No scan mode enabled'));
 
   // Device table
   const tbody = document.getElementById('deviceTableBody');
   if (!devs.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty-tip">请选择主机网卡并点击右上角「扫描设备」（跨路由器网段可在「搜索设置」中配置起止 IP）</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-tip">${L('请选择主机网卡并点击右上角「扫描设备」（跨路由器网段可在「搜索设置」中配置起止 IP）', 'Select a host NIC and click "Scan Devices" (use "Search Settings" to scan routed subnets)')}</td></tr>`;
   } else {
     tbody.innerHTML = devs.map(d => {
       const reach = !!(d.reachable || d.sameSubnet);
       const elig = isEligible(d);
       const checked = selectedMACs.has(d.mac) ? 'checked' : '';
-      const [lbl, cls] = pillMap[d.state] || [d.state, 'pill-idle'];
+      const [lbl, cls] = getPill(d.state);
       const freeStr = d.userdataFreeMB ? `${d.userdataFreeMB} MB` : '-';
-      const netTag = d.sameSubnet ? d.netmask : (reach ? '跨网段可达' : (d.discoveryMode === 'multicast' ? '跨网段·支持组播改IP' : '跨网段不可达'));
+      const netTag = d.sameSubnet ? d.netmask : (reach ? L('跨网段可达', 'Routed Reachable') : (d.discoveryMode === 'multicast' ? L('跨网段·支持组播改IP', 'Cross-Subnet · L2 Set IP') : L('跨网段不可达', 'Cross-Subnet Unreachable')));
       const canMcastIP = !reach && d.discoveryMode === 'multicast' && d.mac && !d.mac.startsWith('manual-');
       return `<tr class="${reach ? '' : 'dimmed'}">
         <td><input type="checkbox" ${checked} ${elig ? '' : 'disabled'} onchange="toggleDevice('${d.mac}', this.checked)" /></td>
@@ -2795,10 +3399,10 @@ function renderAll() {
         <td><span class="pill ${cls}">${lbl}</span></td>
         <td>
           <div class="row" style="gap:6px">
-            <button class="small" ${(reach || canMcastIP) ? '' : 'disabled'} onclick="openDevCred('${d.mac}','${d.ip}')">${d.hasCustomPassword ? '已设密' : '凭证'}</button>
+            <button class="small" ${(reach || canMcastIP) ? '' : 'disabled'} onclick="openDevCred('${d.mac}','${d.ip}')">${d.hasCustomPassword ? L('已设密', 'Cred Set') : L('凭证', 'Creds')}</button>
             ${canMcastIP
-              ? `<button class="small-primary" onclick="openQuickMcastIPModal('${d.mac}')">改IP</button>`
-              : `<button class="small-primary" ${elig ? '' : 'disabled'} onclick="quickUpgradeOne('${d.mac}')">升级</button>`}
+              ? `<button class="small-primary" onclick="openQuickMcastIPModal('${d.mac}')">${L('改IP', 'Set IP')}</button>`
+              : `<button class="small-primary" ${elig ? '' : 'disabled'} onclick="quickUpgradeOne('${d.mac}')">${L('升级', 'OTA')}</button>`}
           </div>
         </td>
       </tr>`;
@@ -2808,12 +3412,12 @@ function renderAll() {
   // Batch target list
   const tlist = document.getElementById('batchTargetList');
   if (!devs.length) {
-    tlist.innerHTML = '<div class="empty-tip" style="padding:70px 10px;">请先在「设备库」扫描局域网设备</div>';
+    tlist.innerHTML = `<div class="empty-tip" style="padding:70px 10px;">${L('请先在「设备库」扫描局域网设备', 'Scan LAN devices in "Devices" first')}</div>`;
   } else {
     tlist.innerHTML = devs.map(d => {
       const elig = isEligible(d);
       const checked = selectedMACs.has(d.mac) ? 'checked' : '';
-      const [lbl, cls] = pillMap[d.state] || [d.state, 'pill-idle'];
+      const [lbl, cls] = getPill(d.state);
       return `<label class="target-item ${elig ? '' : 'disabled'}">
         <input type="checkbox" ${checked} ${elig ? '' : 'disabled'} onchange="toggleDevice('${d.mac}', this.checked)" />
         <span class="mono" style="min-width:118px;font-weight:500">${d.ip}</span>
@@ -2822,22 +3426,22 @@ function renderAll() {
       </label>`;
     }).join('');
   }
-  document.getElementById('batchTargetFooter').textContent = `已选 ${selCount} 台（同网段就绪 ${readyCount} 台）`;
+  document.getElementById('batchTargetFooter').textContent = L(`已选 ${selCount} 台（同网段就绪 ${readyCount} 台）`, `Selected ${selCount} (${readyCount} READY)`);
 
   // Progress table
   const activeDevs = devs.filter(d => !['DISCOVERED', 'SUBNET_MISMATCH', 'UNACTIVATED'].includes(d.state));
   const pbody = document.getElementById('progressTableBody');
   if (!activeDevs.length) {
-    pbody.innerHTML = '<tr><td colspan="5" class="empty-tip">启动分发后将在此实时显示每台设备的上传、校验、刷写与验收进度</td></tr>';
+    pbody.innerHTML = `<tr><td colspan="5" class="empty-tip">${L('启动分发后将在此实时显示每台设备的上传、校验、刷写与验收进度', 'Live per-device upload, verification, flashing, and post-reboot status will appear here')}</td></tr>`;
   } else {
     pbody.innerHTML = activeDevs.map(d => {
-      const [lbl, cls] = pillMap[d.state] || [d.state, 'pill-idle'];
+      const [lbl, cls] = getPill(d.state);
       let fillCls = '';
       if (d.state === 'SUCCESS' || d.state === 'READY') fillCls = 'done';
       if (['UPLOAD_FAILED', 'TIMEOUT_OFFLINE'].includes(d.state)) fillCls = 'fail';
       return `<tr>
         <td class="mono" style="font-weight:500">${d.ip}<div style="font-size:11px;color:var(--text-muted)">${d.mac}</div></td>
-        <td>${d.message || '-'}</td>
+        <td>${escapeHtml(trServerMsg(d.message))}</td>
         <td>
           <span class="progress-track"><span class="progress-fill ${fillCls}" style="display:block;width:${d.progressPct || 0}%"></span></span>
           <span class="mono">${d.progressPct || 0}%</span>
@@ -2853,24 +3457,28 @@ function renderAll() {
   document.getElementById('btnStageTrigger').disabled = state.busy || readyCount === 0;
   document.getElementById('btnCancel').disabled = !state.busy;
   document.getElementById('batchActionHint').textContent = readyCount > 0
-    ? `当前已有 ${readyCount} 台设备固件校验就绪，可点击「② 同步刷写重启」`
-    : '请选择固件并勾选同网段已激活设备';
+    ? L(`当前已有 ${readyCount} 台设备固件校验就绪，可点击「② 同步刷写重启」`, `${readyCount} device(s) READY — click "② Sync Flash & Reboot"`)
+    : L('请选择固件并勾选同网段已激活设备', 'Select a firmware package and check reachable activated devices');
 
   const okCount = devs.filter(d => d.state === 'SUCCESS').length;
   const errCount = devs.filter(d => ['UPLOAD_FAILED','TIMEOUT_OFFLINE','NOT_APPLIED'].includes(d.state)).length;
-  document.getElementById('progressSummary').textContent =
-    `阶段: ${state.phase} · READY ${readyCount} · 成功 ${okCount} · 异常 ${errCount}`;
+  document.getElementById('progressSummary').textContent = L(
+    `阶段: ${state.phase} · READY ${readyCount} · 成功 ${okCount} · 异常 ${errCount}`,
+    `Phase: ${state.phase} · READY ${readyCount} · Success ${okCount} · Failed ${errCount}`
+  );
 
-  document.getElementById('sbLeft').textContent =
-    `在线设备 ${devs.length} 台 · 可达 ${reachableCount} 台 · 已选择 ${selCount} 台 · 固件库 ${(state.firmwareLibrary || []).length} 个`;
+  document.getElementById('sbLeft').textContent = L(
+    `在线设备 ${devs.length} 台 · 可达 ${reachableCount} 台 · 已选择 ${selCount} 台 · 固件库 ${(state.firmwareLibrary || []).length} 个`,
+    `Online ${devs.length} · Reachable ${reachableCount} · Selected ${selCount} · Firmware ${(state.firmwareLibrary || []).length}`
+  );
   const phaseText = {
-    idle: '局域网组播扫描就绪',
-    uploading: '阶段 A：正在并发分片上传与 MD5 校验…',
-    ready_to_reboot: `阶段 A 完成（${readyCount} 台已就绪，等待同步触发刷写）`,
-    rebooting: '阶段 B：正在同步下发 Recovery 刷写指令…',
-    verifying: '阶段 C：等待设备刷写完成并按 MAC 自动验收…',
-    done: '批量升级任务已完成',
-    cancelled: '任务已取消'
+    idle: L('局域网组播扫描就绪', 'LAN multicast discovery ready'),
+    uploading: L('阶段 A：正在并发分片上传与 MD5 校验…', 'Stage A: Concurrent upload & MD5 verification…'),
+    ready_to_reboot: L(`阶段 A 完成（${readyCount} 台已就绪，等待同步触发刷写）`, `Stage A done (${readyCount} READY, awaiting synchronized reboot)`),
+    rebooting: L('阶段 B：正在同步下发 Recovery 刷写指令…', 'Stage B: Triggering synchronized Recovery flash…'),
+    verifying: L('阶段 C：等待设备刷写完成并按 MAC 自动验收…', 'Stage C: Waiting for flash completion & MAC verification…'),
+    done: L('批量升级任务已完成', 'Batch OTA upgrade finished'),
+    cancelled: L('任务已取消', 'Job cancelled')
   };
   document.getElementById('sbRight').textContent = phaseText[state.phase] || state.phase;
 
@@ -2887,14 +3495,17 @@ function renderAll() {
   renderIPProbeModal();
 }
 
-const cfgPillMap = {
-  QUEUED:    ['排队中', 'pill-idle'],
-  UPLOADING: ['上传中', 'pill-info'],
-  APPLYING:  ['校验应用中', 'pill-info'],
-  REBOOTING: ['触发重启', 'pill-warn'],
-  SUCCESS:   ['导入成功', 'pill-ok'],
-  FAILED:    ['导入失败', 'pill-err'],
-};
+function getCfgPill(st) {
+  const m = {
+    QUEUED:    [L('排队中', 'Queued'), 'pill-idle'],
+    UPLOADING: [L('上传中', 'Uploading'), 'pill-info'],
+    APPLYING:  [L('校验应用中', 'Applying'), 'pill-info'],
+    REBOOTING: [L('触发重启', 'Rebooting'), 'pill-warn'],
+    SUCCESS:   [L('导入成功', 'Imported'), 'pill-ok'],
+    FAILED:    [L('导入失败', 'Failed'), 'pill-err'],
+  };
+  return m[st] || [st, 'pill-idle'];
+}
 
 function toggleCfgTarget(mac, checked) {
   if (checked) selectedCfgMACs.add(mac); else selectedCfgMACs.delete(mac);
@@ -2909,7 +3520,7 @@ function selectAllCfgTargets(checked) {
 
 async function exportTemplateConfig() {
   const mac = document.getElementById('cfgSourceSelect').value;
-  if (!mac) return toast('请先选择一台在线且已激活的样板机');
+  if (!mac) return toast(L('请先选择一台在线且已激活的样板机', 'Select an online activated reference device first'));
   const btn = document.getElementById('btnExportCfg');
   btn.disabled = true;
   try {
@@ -2922,9 +3533,9 @@ async function exportTemplateConfig() {
         password: cachedGlobalPass
       })
     });
-    if (res.config) toast(`样板机配置导出成功: ${res.config.fileName}`);
+    if (res.config) toast(L(`样板机配置导出成功: ${res.config.fileName}`, `Template config exported: ${res.config.fileName}`));
   } catch (e) {
-    toast('导出配置失败: ' + e.message);
+    toast(L('导出配置失败: ', 'Export config failed: ') + e.message);
   } finally {
     btn.disabled = false;
   }
@@ -2939,10 +3550,10 @@ async function importConfigClick() {
     }
     if (res.cancelled) return;
     const cfg = res.config;
-    if (cfg && !cfg.valid) toast('配置校验未通过: ' + cfg.validationError);
-    else if (cfg) toast('配置包导入成功: ' + cfg.fileName);
+    if (cfg && !cfg.valid) toast(L('配置校验未通过: ', 'Config validation failed: ') + cfg.validationError);
+    else if (cfg) toast(L('配置包导入成功: ', 'Config imported: ') + cfg.fileName);
   } catch (e) {
-    toast('导入配置失败: ' + e.message);
+    toast(L('导入配置失败: ', 'Import config failed: ') + e.message);
   }
 }
 
@@ -2956,11 +3567,11 @@ async function handleBrowserConfigFile(input) {
       body: file
     });
     const cfg = await r.json();
-    if (!r.ok) throw new Error(cfg.error || '导入失败');
-    if (!cfg.valid) toast('配置校验未通过: ' + cfg.validationError);
-    else toast('配置包导入成功: ' + cfg.fileName);
+    if (!r.ok) throw new Error(cfg.error || L('导入失败', 'Import failed'));
+    if (!cfg.valid) toast(L('配置校验未通过: ', 'Config validation failed: ') + cfg.validationError);
+    else toast(L('配置包导入成功: ', 'Config imported: ') + cfg.fileName);
   } catch (e) {
-    toast('导入配置失败: ' + e.message);
+    toast(L('导入配置失败: ', 'Import config failed: ') + e.message);
   }
   input.value = '';
 }
@@ -2987,9 +3598,9 @@ async function saveConfigPkg(md5) {
       return;
     }
     if (res.cancelled) return;
-    if (res.savedPath) toast('配置包已保存到: ' + res.savedPath);
+    if (res.savedPath) toast(L('配置包已保存到: ', 'Config saved to: ') + res.savedPath);
   } catch (e) {
-    toast('保存失败: ' + e.message);
+    toast(L('保存失败: ', 'Save failed: ') + e.message);
   }
 }
 
@@ -3000,7 +3611,7 @@ async function removeConfigPkg(md5) {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ md5s: [md5] })
     });
-    toast('已移除配置包');
+    toast(L('已移除配置包', 'Config package removed'));
   } catch (e) { toast(e.message); }
 }
 
@@ -3008,11 +3619,20 @@ function updateCfgIPModeHint() {
   const mode = document.getElementById('cfgIPMode').value;
   const el = document.getElementById('cfgIPModeHint');
   if (mode === 'preserve') {
-    el.textContent = '设备端原子保留原有有线静态/DHCP、DNS 与 Wi-Fi 配置，零额外带宽（需新固件支持）';
+    el.textContent = L(
+      '设备端原子保留原有有线静态/DHCP、DNS 与 Wi-Fi 配置，零额外带宽（需新固件支持）',
+      'Device atomically preserves wired static/DHCP, DNS & Wi-Fi with zero extra bandwidth (requires supported firmware)'
+    );
   } else if (mode === 'dhcp') {
-    el.textContent = '自动将配置包内静态 IP 改为 DHCP，适合新拆箱批量部署，避免多机 IP 冲突';
+    el.textContent = L(
+      '自动将配置包内静态 IP 改为 DHCP，适合新拆箱批量部署，避免多机 IP 冲突',
+      'Automatically converts static IPs in the archive to DHCP — ideal for out-of-box fleets without IP conflicts'
+    );
   } else {
-    el.textContent = '完全按配置包内的网络设置覆写目标机，仅建议单台设备原样恢复';
+    el.textContent = L(
+      '完全按配置包内的网络设置覆写目标机，仅建议单台设备原样恢复',
+      'Overwrites target network settings verbatim from the archive — recommended for single-device restore only'
+    );
   }
 }
 
@@ -3021,13 +3641,16 @@ async function startBatchConfigImport() {
     const d = (state.devices || []).find(x => x.mac === m);
     return d && isEligible(d);
   });
-  if (!macs.length) return toast('请先勾选至少 1 台可达且已激活的目标设备');
-  if (!state.config || !state.config.valid) return toast('请先从样板机导出或导入有效的 config.tar 配置包');
+  if (!macs.length) return toast(L('请先勾选至少 1 台可达且已激活的目标设备', 'Select at least 1 reachable activated target device'));
+  if (!state.config || !state.config.valid) return toast(L('请先从样板机导出或导入有效的 config.tar 配置包', 'Export or import a valid config.tar package first'));
 
   const ipMode = document.getElementById('cfgIPMode').value || 'preserve';
   const autoReboot = document.getElementById('cfgAutoReboot').checked;
   if (state.config.hasStaticIp && ipMode === 'keep_archive' && macs.length > 1) {
-    if (!confirm(`警告：该配置包含静态 IP (${state.config.staticIp})，选择「沿用配置包原样 IP」并导入 ${macs.length} 台设备会导致局域网 IP 冲突！\n是否仍继续？`)) {
+    if (!confirm(L(
+      `警告：该配置包含静态 IP (${state.config.staticIp})，选择「沿用配置包原样 IP」并导入 ${macs.length} 台设备会导致局域网 IP 冲突！\n是否仍继续？`,
+      `Warning: This archive contains static IP (${state.config.staticIp}). Applying "Keep archive IP verbatim" to ${macs.length} devices will cause LAN IP conflicts!\nContinue anyway?`
+    ))) {
       return;
     }
   }
@@ -3044,16 +3667,16 @@ async function startBatchConfigImport() {
         password: cachedGlobalPass
       })
     });
-    toast(`已启动批量配置导入（目标 ${macs.length} 台）`);
+    toast(L(`已启动批量配置导入（目标 ${macs.length} 台）`, `Started batch config import (${macs.length} target(s))`));
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast(L('启动失败: ', 'Start failed: ') + e.message);
   }
 }
 
 async function cancelBatchConfigImport() {
   try {
     await api('/api/config-pkg/cancel', { method: 'POST' });
-    toast('已中止批量配置导入');
+    toast(L('已中止批量配置导入', 'Batch config import cancelled'));
   } catch (e) { toast(e.message); }
 }
 
@@ -3073,7 +3696,7 @@ function renderConfigExportProgress() {
     cfgExportHideTimer = null;
     card.classList.add('show');
     card.classList.remove('error');
-    titleEl.textContent = prog.message || '正在导出样板机配置…';
+    titleEl.textContent = prog.message ? trServerMsg(prog.message) : L('正在导出样板机配置…', 'Exporting template config…');
     const pct = Math.max(0, Math.min(100, prog.percent || 0));
     metaEl.textContent = prog.bytesTotal > 0
       ? `${fmtMB(prog.bytesDone)} / ${fmtMB(prog.bytesTotal)} · ${pct}%`
@@ -3087,11 +3710,11 @@ function renderConfigExportProgress() {
     clearTimeout(cfgExportHideTimer);
     card.classList.add('show');
     card.classList.toggle('error', prog.stage === 'error');
-    titleEl.textContent = prog.message || (prog.stage === 'error' ? '配置导出失败' : '配置导出完成');
+    titleEl.textContent = prog.message ? trServerMsg(prog.message) : (prog.stage === 'error' ? L('配置导出失败', 'Config export failed') : L('配置导出完成', 'Config export complete'));
     const pct = prog.stage === 'done' ? 100 : (prog.percent || 0);
     metaEl.textContent = prog.stage === 'done' && prog.bytesTotal > 0
       ? `${fmtMB(prog.bytesTotal)} · 100%`
-      : (prog.stage === 'error' ? '失败' : `${pct}%`);
+      : (prog.stage === 'error' ? L('失败', 'Failed') : `${pct}%`);
     fillEl.style.width = pct + '%';
     cfgExportHideTimer = setTimeout(() => {
       card.classList.remove('show', 'error');
@@ -3113,7 +3736,7 @@ function renderConfigPage() {
   const srcSel = document.getElementById('cfgSourceSelect');
   const prevSrc = srcSel.value;
   if (!eligDevs.length) {
-    srcSel.innerHTML = '<option value="">暂无可用样板机（请先扫描设备）</option>';
+    srcSel.innerHTML = `<option value="">${L('暂无可用样板机（请先扫描设备）', 'No reference device available (scan first)')}</option>`;
   } else {
     srcSel.innerHTML = eligDevs.map(d =>
       `<option value="${d.mac}">${d.ip} · ${d.firmwareVersion || '-'} (${d.mac})</option>`
@@ -3128,13 +3751,13 @@ function renderConfigPage() {
   // Config library list
   const libEl = document.getElementById('cfgLibList');
   if (!cfgList.length) {
-    libEl.innerHTML = '<div class="empty-tip" style="padding:54px 12px;">选择在线样板机点击「从样板机导出」，或点右上角导入本地 config.tar</div>';
+    libEl.innerHTML = `<div class="empty-tip" style="padding:54px 12px;">${L('选择在线样板机点击「从样板机导出」，或点右上角导入本地 config.tar', 'Select an online reference device and click "Export from Device", or import a local config.tar')}</div>`;
   } else {
     libEl.innerHTML = cfgList.map(c => {
       const active = c.md5 === curMD5;
-      const srcTag = c.sourceIp ? `来源 ${c.sourceIp} · ` : '本地导入 · ';
+      const srcTag = c.sourceIp ? L(`来源 ${c.sourceIp} · `, `From ${c.sourceIp} · `) : L('本地导入 · ', 'Local · ');
       const netPill = c.hasStaticIp
-        ? `<span class="pill pill-warn" style="margin-left:4px;">静态IP ${c.staticIp}</span>`
+        ? `<span class="pill pill-warn" style="margin-left:4px;">${L('静态IP', 'Static')} ${c.staticIp}</span>`
         : `<span class="pill pill-idle" style="margin-left:4px;">DHCP</span>`;
       return `<div class="cfg-lib-item ${active ? 'active' : ''}">
         <div class="cfg-lib-meta">
@@ -3142,9 +3765,9 @@ function renderConfigPage() {
           <div class="cfg-lib-sub mono">${srcTag}${fmtMB(c.sizeBytes)} · MD5 ${c.md5.slice(0, 12)} · ${c.addedAt || ''}</div>
         </div>
         <div class="row" style="gap:5px;flex-shrink:0;">
-          ${active ? '<span class="pill pill-ok">当前选用</span>' : `<button class="small" onclick="activateConfigPkg('${c.md5}')">选用</button>`}
-          <button class="small" onclick="saveConfigPkg('${c.md5}')">另存</button>
-          <button class="small" onclick="removeConfigPkg('${c.md5}')">删</button>
+          ${active ? `<span class="pill pill-ok">${L('当前选用', 'Active')}</span>` : `<button class="small" onclick="activateConfigPkg('${c.md5}')">${L('选用', 'Use')}</button>`}
+          <button class="small" onclick="saveConfigPkg('${c.md5}')">${L('另存', 'Save')}</button>
+          <button class="small" onclick="removeConfigPkg('${c.md5}')">${L('删', 'Del')}</button>
         </div>
       </div>`;
     }).join('');
@@ -3153,18 +3776,18 @@ function renderConfigPage() {
   // Target checklist
   const tlist = document.getElementById('cfgTargetList');
   if (!devs.length) {
-    tlist.innerHTML = '<div class="empty-tip" style="padding:44px 10px;">请先在「设备库」扫描在线设备</div>';
+    tlist.innerHTML = `<div class="empty-tip" style="padding:44px 10px;">${L('请先在「设备库」扫描在线设备', 'Scan online devices in "Devices" first')}</div>`;
   } else {
     tlist.innerHTML = devs.map(d => {
       const elig = isEligible(d);
       const checked = selectedCfgMACs.has(d.mac) ? 'checked' : '';
       const isSource = state.config && state.config.sourceMac && state.config.sourceMac === d.mac;
-      const [lbl, cls] = pillMap[d.state] || [d.state, 'pill-idle'];
+      const [lbl, cls] = getPill(d.state);
       return `<label class="target-item ${elig ? '' : 'disabled'}">
         <input type="checkbox" ${checked} ${elig ? '' : 'disabled'} onchange="toggleCfgTarget('${d.mac}', this.checked)" />
         <span class="mono" style="min-width:118px;font-weight:500">${d.ip}</span>
         <span class="mono" style="color:var(--text-secondary);min-width:60px">${d.firmwareVersion || '-'}</span>
-        ${isSource ? '<span class="pill pill-info">样板机</span>' : `<span class="pill ${cls}">${lbl}</span>`}
+        ${isSource ? `<span class="pill pill-info">${L('样板机', 'Source')}</span>` : `<span class="pill ${cls}">${lbl}</span>`}
       </label>`;
     }).join('');
   }
@@ -3173,8 +3796,8 @@ function renderConfigPage() {
   document.getElementById('btnCfgBatchStart').disabled = !!state.configBatchBusy;
   document.getElementById('btnCfgBatchCancel').disabled = !state.configBatchBusy;
   document.getElementById('cfgBatchHint').textContent = state.config && state.config.valid
-    ? `当前配置: ${state.config.fileName} · 已选目标 ${selCnt} 台`
-    : '请先从左侧导出样板机配置或导入本地 config.tar';
+    ? L(`当前配置: ${state.config.fileName} · 已选目标 ${selCnt} 台`, `Active config: ${state.config.fileName} · ${selCnt} target(s) selected`)
+    : L('请先从左侧导出样板机配置或导入本地 config.tar', 'Export a template config or import a local config.tar first');
 
   // Progress table
   const tasks = state.configTasks || [];
@@ -3182,20 +3805,23 @@ function renderConfigPage() {
   const okCnt = tasks.filter(t => t.state === 'SUCCESS').length;
   const failCnt = tasks.filter(t => t.state === 'FAILED').length;
   document.getElementById('cfgProgressSummary').textContent = tasks.length
-    ? `总计 ${tasks.length} 台 · 成功 ${okCnt} · 失败 ${failCnt}${state.configBatchBusy ? ' · 执行中…' : ''}`
-    : '等待启动';
+    ? L(
+        `总计 ${tasks.length} 台 · 成功 ${okCnt} · 失败 ${failCnt}${state.configBatchBusy ? ' · 执行中…' : ''}`,
+        `Total ${tasks.length} · Success ${okCnt} · Failed ${failCnt}${state.configBatchBusy ? ' · Running…' : ''}`
+      )
+    : L('等待启动', 'Idle');
 
   if (!tasks.length) {
-    pbody.innerHTML = '<tr><td colspan="5" class="empty-tip">点击「开始批量导入配置」后，将在此实时显示每台设备的上传、原子校验与应用状态</td></tr>';
+    pbody.innerHTML = `<tr><td colspan="5" class="empty-tip">${L('点击「开始批量导入配置」后，将在此实时显示每台设备的上传、原子校验与应用状态', 'Per-device upload, atomic validation, and apply status will appear here')}</td></tr>`;
   } else {
     pbody.innerHTML = tasks.map(t => {
-      const [lbl, cls] = cfgPillMap[t.state] || [t.state, 'pill-idle'];
+      const [lbl, cls] = getCfgPill(t.state);
       let fillCls = '';
       if (t.state === 'SUCCESS') fillCls = 'done';
       if (t.state === 'FAILED') fillCls = 'fail';
       return `<tr>
         <td class="mono" style="font-weight:500">${t.ip}<div style="font-size:11px;color:var(--text-muted)">${t.mac}</div></td>
-        <td>${t.message || '-'}</td>
+        <td>${escapeHtml(trServerMsg(t.message))}</td>
         <td>
           <span class="progress-track"><span class="progress-fill ${fillCls}" style="display:block;width:${t.progressPct || 0}%"></span></span>
           <span class="mono">${t.progressPct || 0}%</span>
@@ -3209,12 +3835,15 @@ function renderConfigPage() {
 
 // ---------------- Batch Password Modification ----------------
 
-const pwdPillMap = {
-  QUEUED:  ['排队中', 'pill-idle'],
-  RUNNING: ['修改中', 'pill-info'],
-  SUCCESS: ['修改成功', 'pill-ok'],
-  FAILED:  ['修改失败', 'pill-err'],
-};
+function getPwdPill(st) {
+  const m = {
+    QUEUED:  [L('排队中', 'Queued'), 'pill-idle'],
+    RUNNING: [L('修改中', 'Updating'), 'pill-info'],
+    SUCCESS: [L('修改成功', 'Updated'), 'pill-ok'],
+    FAILED:  [L('修改失败', 'Failed'), 'pill-err'],
+  };
+  return m[st] || [st, 'pill-idle'];
+}
 
 function isPwdReachable(d) { return !!(d.reachable || d.sameSubnet); }
 
@@ -3249,18 +3878,18 @@ function selectAllPwdTargets(checked) {
 }
 
 function validatePasswordClientSide(pwd) {
-  if (!pwd || pwd.length < 6) return '新密码长度至少 6 位';
+  if (!pwd || pwd.length < 6) return L('新密码长度至少 6 位', 'New password must be at least 6 characters');
   let lower = 0, upper = 0, digit = 0, special = 0;
   for (let i = 0; i < pwd.length; i++) {
     const c = pwd.charCodeAt(i);
-    if (c < 0x20 || c === 0x7f) return '新密码不能包含不可见控制字符';
+    if (c < 0x20 || c === 0x7f) return L('新密码不能包含不可见控制字符', 'New password cannot contain control characters');
     if (c >= 97 && c <= 122) lower = 1;
     else if (c >= 65 && c <= 90) upper = 1;
     else if (c >= 48 && c <= 57) digit = 1;
     else special = 1;
   }
   if (lower + upper + digit + special < 3) {
-    return '新密码需至少包含大写字母、小写字母、数字、特殊字符中的 3 类';
+    return L('新密码需至少包含大写字母、小写字母、数字、特殊字符中的 3 类', 'Password must include at least 3 of: uppercase, lowercase, digits, special chars');
   }
   return '';
 }
@@ -3270,7 +3899,7 @@ async function startOnlineBatchPassword() {
     const d = (state.devices || []).find(x => x.mac === m);
     return d && isPwdReachable(d);
   });
-  if (!macs.length) return toast('请先在左侧勾选至少 1 台可达设备');
+  if (!macs.length) return toast(L('请先在左侧勾选至少 1 台可达设备', 'Select at least 1 reachable device on the left'));
 
   const oldPassword = document.getElementById('pwdOldInput').value;
   const newPassword = document.getElementById('pwdNewInput').value;
@@ -3279,9 +3908,12 @@ async function startOnlineBatchPassword() {
 
   const policyErr = validatePasswordClientSide(newPassword);
   if (policyErr) return toast(policyErr);
-  if (newPassword !== confirmPassword) return toast('两次输入的新密码不一致');
+  if (newPassword !== confirmPassword) return toast(L('两次输入的新密码不一致', 'Passwords do not match'));
 
-  if (!confirm(`确认将已选的 ${macs.length} 台设备密码统一修改为新密码？\n（修改成功后将自动同步到当前软件凭证）`)) {
+  if (!confirm(L(
+    `确认将已选的 ${macs.length} 台设备密码统一修改为新密码？\n（修改成功后将自动同步到当前软件凭证）`,
+    `Update password for ${macs.length} selected device(s)?\n(Session credentials will sync automatically on success.)`
+  ))) {
     return;
   }
   try {
@@ -3301,16 +3933,16 @@ async function startOnlineBatchPassword() {
     document.getElementById('pwdOldInput').value = '';
     document.getElementById('pwdNewInput').value = '';
     document.getElementById('pwdConfirmInput').value = '';
-    toast(`已启动在线批量改密（目标 ${macs.length} 台）`);
+    toast(L(`已启动在线批量改密（目标 ${macs.length} 台）`, `Started online batch password change (${macs.length} target(s))`));
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast(L('启动失败: ', 'Start failed: ') + e.message);
   }
 }
 
 async function exportPwdTemplate(empty) {
   const macs = empty ? [] : Array.from(selectedPwdMACs);
   if (!empty && !(state.devices || []).length) {
-    return toast('当前设备列表为空，请先扫描设备或点击「导出空模板」');
+    return toast(L('当前设备列表为空，请先扫描设备或点击「导出空模板」', 'Device list is empty — scan devices or click "Export Blank Template"'));
   }
   try {
     const res = await api('/api/password/template/export', {
@@ -3323,13 +3955,13 @@ async function exportPwdTemplate(empty) {
         ? 'empty=1'
         : 'empty=0&macs=' + encodeURIComponent(macs.join(','));
       window.location.href = '/api/password/template/download?' + qs;
-      toast(empty ? '已导出空改密模板 CSV' : '已导出设备改密模板 CSV');
+      toast(empty ? L('已导出空改密模板 CSV', 'Exported blank password CSV template') : L('已导出设备改密模板 CSV', 'Exported device password CSV template'));
       return;
     }
     if (res.cancelled) return;
-    if (res.savedPath) toast('模板已保存到: ' + res.savedPath);
+    if (res.savedPath) toast(L('模板已保存到: ', 'Template saved to: ') + res.savedPath);
   } catch (e) {
-    toast('导出模板失败: ' + e.message);
+    toast(L('导出模板失败: ', 'Export template failed: ') + e.message);
   }
 }
 
@@ -3342,10 +3974,13 @@ async function pickPwdTemplate() {
     }
     if (res.cancelled) return;
     if (res.template) {
-      toast(`模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`);
+      toast(L(
+        `模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`,
+        `Template imported: ${res.template.totalRows} rows (${res.template.validRows} valid)`
+      ));
     }
   } catch (e) {
-    toast('导入模板失败: ' + e.message);
+    toast(L('导入模板失败: ', 'Import template failed: ') + e.message);
   }
 }
 
@@ -3359,12 +3994,15 @@ async function handleBrowserPwdCsvFile(input) {
       body: file
     });
     const res = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(res.error || '导入失败');
+    if (!r.ok) throw new Error(res.error || L('导入失败', 'Import failed'));
     if (res.template) {
-      toast(`模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`);
+      toast(L(
+        `模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`,
+        `Template imported: ${res.template.totalRows} rows (${res.template.validRows} valid)`
+      ));
     }
   } catch (e) {
-    toast('导入模板失败: ' + e.message);
+    toast(L('导入模板失败: ', 'Import template failed: ') + e.message);
   }
   input.value = '';
 }
@@ -3372,26 +4010,29 @@ async function handleBrowserPwdCsvFile(input) {
 async function clearPwdTemplate() {
   try {
     await api('/api/password/template/clear', { method: 'POST' });
-    toast('已清空已导入模板');
+    toast(L('已清空已导入模板', 'Imported template cleared'));
   } catch (e) { toast(e.message); }
 }
 
 async function startTemplateBatchPassword() {
   const tpl = state.passwordTemplate;
   if (!tpl || !tpl.rows || !tpl.rows.length) {
-    return toast('请先导出并填写 CSV 模板后再导入');
+    return toast(L('请先导出并填写 CSV 模板后再导入', 'Export, edit, and import a CSV template first'));
   }
   if (!tpl.validRows) {
-    return toast('当前模板中没有有效改密行，请检查新密码和 IP 格式');
+    return toast(L('当前模板中没有有效改密行，请检查新密码和 IP 格式', 'No valid rows in template — check IP & password format'));
   }
   const autoAddMissing = document.getElementById('pwdAutoAddMissing').checked;
   const execCount = autoAddMissing
     ? tpl.validRows
     : tpl.rows.filter(r => r.valid && r.inDeviceList).length;
   if (!execCount) {
-    return toast('模板中有效行均不在设备列表中，请勾选「未在设备列表中设备自动添加」');
+    return toast(L('模板中有效行均不在设备列表中，请勾选「未在设备列表中设备自动添加」', 'Valid rows are not in inventory — check "Auto-add unlisted devices"'));
   }
-  if (!confirm(`确认按模板对 ${execCount} 台设备执行批量改密？${autoAddMissing && tpl.newDeviceRows > 0 ? `\n（其中 ${tpl.newDeviceRows} 台未在列表中的设备将自动添加）` : ''}`)) {
+  if (!confirm(L(
+    `确认按模板对 ${execCount} 台设备执行批量改密？${autoAddMissing && tpl.newDeviceRows > 0 ? `\n（其中 ${tpl.newDeviceRows} 台未在列表中的设备将自动添加）` : ''}`,
+    `Update passwords for ${execCount} device(s) from template?${autoAddMissing && tpl.newDeviceRows > 0 ? `\n(${tpl.newDeviceRows} unlisted device(s) will be auto-added.)` : ''}`
+  ))) {
     return;
   }
   try {
@@ -3404,22 +4045,22 @@ async function startTemplateBatchPassword() {
         password: cachedGlobalPass
       })
     });
-    toast(`已启动模板批量改密（目标 ${execCount} 台）`);
+    toast(L(`已启动模板批量改密（目标 ${execCount} 台）`, `Started template password change (${execCount} target(s))`));
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast(L('启动失败: ', 'Start failed: ') + e.message);
   }
 }
 
 async function cancelBatchPassword() {
   try {
     await api('/api/password/cancel', { method: 'POST' });
-    toast('已中止批量改密任务');
+    toast(L('已中止批量改密任务', 'Batch password job cancelled'));
   } catch (e) { toast(e.message); }
 }
 
 async function exportPwdResultCSV() {
   if (!(state.passwordTasks || []).length) {
-    return toast('当前暂无批量改密结果可导出');
+    return toast(L('当前暂无批量改密结果可导出', 'No password change results to export'));
   }
   try {
     const res = await api('/api/password/export-result/save', { method: 'POST' });
@@ -3428,9 +4069,9 @@ async function exportPwdResultCSV() {
       return;
     }
     if (res.cancelled) return;
-    if (res.savedPath) toast('结果清单已保存到: ' + res.savedPath);
+    if (res.savedPath) toast(L('结果清单已保存到: ', 'Results saved to: ') + res.savedPath);
   } catch (e) {
-    toast('导出结果清单失败: ' + e.message);
+    toast(L('导出结果清单失败: ', 'Export results failed: ') + e.message);
   }
 }
 
@@ -3452,16 +4093,16 @@ function renderPasswordPage() {
   const filtered = devs.filter(d => !q || `${d.ip} ${d.mac} ${d.sn || ''}`.toLowerCase().includes(q));
   const tlist = document.getElementById('pwdTargetList');
   if (!devs.length) {
-    tlist.innerHTML = '<div class="empty-tip" style="padding:80px 10px;">请先在「设备库」扫描局域网设备，或在右侧「模板修改」导入 CSV 自动添加</div>';
+    tlist.innerHTML = `<div class="empty-tip" style="padding:80px 10px;">${L('请先在「设备库」扫描局域网设备，或在右侧「模板修改」导入 CSV 自动添加', 'Scan LAN devices in "Devices", or import a CSV template on the right')}</div>`;
   } else if (!filtered.length) {
-    tlist.innerHTML = '<div class="empty-tip" style="padding:80px 10px;">未匹配到符合筛选条件的设备</div>';
+    tlist.innerHTML = `<div class="empty-tip" style="padding:80px 10px;">${L('未匹配到符合筛选条件的设备', 'No devices match filter')}</div>`;
   } else {
     tlist.innerHTML = filtered.map(d => {
       const reach = isPwdReachable(d);
       const checked = selectedPwdMACs.has(d.mac) ? 'checked' : '';
-      const [lbl, cls] = pillMap[d.state] || [d.state, 'pill-idle'];
+      const [lbl, cls] = getPill(d.state);
       const credTag = d.hasCustomPassword
-        ? '<span class="pill pill-info" style="font-size:11px;">独立密</span>'
+        ? `<span class="pill pill-info" style="font-size:11px;">${L('独立密', 'Custom')}</span>`
         : '';
       return `<label class="target-item ${reach ? '' : 'disabled'}">
         <input type="checkbox" ${checked} ${reach ? '' : 'disabled'} onchange="togglePwdTarget('${d.mac}', this.checked)" />
@@ -3474,19 +4115,22 @@ function renderPasswordPage() {
   }
 
   const selReachCnt = Array.from(selectedPwdMACs).filter(m => reachDevs.some(d => d.mac === m)).length;
-  document.getElementById('pwdTargetFooter').textContent = `已选 ${selReachCnt} 台（当前可达 ${reachDevs.length} 台 / 共 ${devs.length} 台）`;
+  document.getElementById('pwdTargetFooter').textContent = L(
+    `已选 ${selReachCnt} 台（当前可达 ${reachDevs.length} 台 / 共 ${devs.length} 台）`,
+    `Selected ${selReachCnt} (${reachDevs.length} reachable / ${devs.length} total)`
+  );
   document.getElementById('pwdOnlineHint').textContent = selReachCnt > 0
-    ? `已选 ${selReachCnt} 台设备，将并发下发 RSA 加密改密请求`
-    : '请勾选左侧设备并输入新密码';
+    ? L(`已选 ${selReachCnt} 台设备，将并发下发 RSA 加密改密请求`, `${selReachCnt} device(s) selected — RSA-encrypted requests will run concurrently`)
+    : L('请勾选左侧设备并输入新密码', 'Select devices on the left and enter a new password');
 
   // Export selected button label
   const btnExpSel = document.getElementById('btnExportSelectedPwdCsv');
   if (selReachCnt > 0) {
-    btnExpSel.textContent = `导出已选设备 (${selReachCnt})`;
+    btnExpSel.textContent = L(`导出已选设备 (${selReachCnt})`, `Export Selected (${selReachCnt})`);
   } else if (devs.length > 0) {
-    btnExpSel.textContent = `导出全部设备 (${devs.length})`;
+    btnExpSel.textContent = L(`导出全部设备 (${devs.length})`, `Export All (${devs.length})`);
   } else {
-    btnExpSel.textContent = '导出已选设备';
+    btnExpSel.textContent = L('导出已选设备', 'Export Selected');
   }
 
   // Template preview
@@ -3505,11 +4149,11 @@ function renderPasswordPage() {
     previewBox.style.display = 'block';
     const previewRows = (tpl.rows || []).slice(0, 40).map(r => {
       const badge = r.valid
-        ? (r.inDeviceList ? '<span class="pill pill-ok">有效</span>' : '<span class="pill pill-info">待新增</span>')
-        : `<span class="pill pill-err" title="${escapeHtml(r.issue || '')}">无效</span>`;
+        ? (r.inDeviceList ? `<span class="pill pill-ok">${L('有效', 'Valid')}</span>` : `<span class="pill pill-info">${L('待新增', 'New')}</span>`)
+        : `<span class="pill pill-err" title="${escapeHtml(r.issue || '')}">${L('无效', 'Invalid')}</span>`;
       const pwdInfo = r.valid
-        ? (r.hasOldPassword ? '原密+新密' : '默认凭据→新密')
-        : escapeHtml(r.issue || '格式错误');
+        ? (r.hasOldPassword ? L('原密+新密', 'Old+New Pwd') : L('默认凭据→新密', 'Default→New Pwd'))
+        : escapeHtml(r.issue || L('格式错误', 'Invalid format'));
       return `<div class="tpl-preview-row">
         <span class="mono">#${r.rowNum} ${escapeHtml(r.ip || '-')}</span>
         <span style="color:var(--text-secondary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pwdInfo}</span>
@@ -3517,12 +4161,15 @@ function renderPasswordPage() {
       </div>`;
     }).join('');
     const moreHint = (tpl.rows || []).length > 40
-      ? `<div style="font-size:11px;color:var(--text-muted);padding-top:4px;">仅预览前 40 行，共 ${tpl.totalRows} 行</div>`
+      ? `<div style="font-size:11px;color:var(--text-muted);padding-top:4px;">${L(`仅预览前 40 行，共 ${tpl.totalRows} 行`, `Showing first 40 of ${tpl.totalRows} rows`)}</div>`
       : '';
     previewBox.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
         <span><b>${escapeHtml(tpl.fileName)}</b></span>
-        <span style="color:var(--text-secondary);">共 ${tpl.totalRows} 行 · <b style="color:var(--accent)">有效 ${tpl.validRows}</b> · 异常 ${tpl.invalidRows} · 待新增 ${tpl.newDeviceRows}</span>
+        <span style="color:var(--text-secondary);">${L(
+          `共 ${tpl.totalRows} 行 · <b style="color:var(--accent)">有效 ${tpl.validRows}</b> · 异常 ${tpl.invalidRows} · 待新增 ${tpl.newDeviceRows}`,
+          `Total ${tpl.totalRows} · <b style="color:var(--accent)">Valid ${tpl.validRows}</b> · Invalid ${tpl.invalidRows} · New ${tpl.newDeviceRows}`
+        )}</span>
       </div>
       <div class="tpl-preview-list">${previewRows}${moreHint}</div>
     `;
@@ -3550,22 +4197,25 @@ function renderPasswordPage() {
   const okCnt = tasks.filter(t => t.state === 'SUCCESS').length;
   const failCnt = tasks.filter(t => t.state === 'FAILED').length;
   document.getElementById('pwdProgressSummary').textContent = tasks.length
-    ? `总计 ${tasks.length} 台 · 成功 ${okCnt} · 失败 ${failCnt}${busy ? ' · 执行中…' : ''}`
-    : '等待启动';
+    ? L(
+        `总计 ${tasks.length} 台 · 成功 ${okCnt} · 失败 ${failCnt}${busy ? ' · 执行中…' : ''}`,
+        `Total ${tasks.length} · Success ${okCnt} · Failed ${failCnt}${busy ? ' · Running…' : ''}`
+      )
+    : L('等待启动', 'Idle');
 
   if (!tasks.length) {
-    pbody.innerHTML = '<tr><td colspan="6" class="empty-tip">选择「在线修改」或导入 CSV 模板点击「确定」后，将在此实时显示每台设备的改密结果</td></tr>';
+    pbody.innerHTML = `<tr><td colspan="6" class="empty-tip">${L('选择「在线修改」或导入 CSV 模板点击「确定」后，将在此实时显示每台设备的改密结果', 'Live per-device password change results will appear here')}</td></tr>`;
   } else {
     pbody.innerHTML = tasks.map(t => {
-      const [lbl, cls] = pwdPillMap[t.state] || [t.state, 'pill-idle'];
+      const [lbl, cls] = getPwdPill(t.state);
       let fillCls = '';
       if (t.state === 'SUCCESS') fillCls = 'done';
       if (t.state === 'FAILED') fillCls = 'fail';
-      const modeLbl = t.mode === 'template' ? '模板' : '在线';
+      const modeLbl = t.mode === 'template' ? L('模板', 'CSV') : L('在线', 'Online');
       return `<tr>
         <td class="mono" style="font-weight:500">${escapeHtml(t.ip)}<div style="font-size:11px;color:var(--text-muted)">${escapeHtml(t.mac || '-')}</div></td>
         <td><span class="pill pill-idle">${modeLbl}</span> <span class="mono" style="font-size:11.5px;">${escapeHtml(t.username || 'admin')}</span></td>
-        <td>${escapeHtml(t.message || '-')}</td>
+        <td>${escapeHtml(trServerMsg(t.message))}</td>
         <td>
           <span class="progress-track"><span class="progress-fill ${fillCls}" style="display:block;width:${t.progressPct || 0}%"></span></span>
           <span class="mono">${t.progressPct || 0}%</span>
@@ -3579,12 +4229,15 @@ function renderPasswordPage() {
 
 // ---------------- Batch IP Modification & Available IP Probe ----------------
 
-const ipPillMap = {
-  QUEUED:  ['排队中', 'pill-idle'],
-  RUNNING: ['修改中', 'pill-info'],
-  SUCCESS: ['修改成功', 'pill-ok'],
-  FAILED:  ['修改失败', 'pill-err'],
-};
+function getIPPill(st) {
+  const m = {
+    QUEUED:  [L('排队中', 'Queued'), 'pill-idle'],
+    RUNNING: [L('修改中', 'Updating'), 'pill-info'],
+    SUCCESS: [L('修改成功', 'Updated'), 'pill-ok'],
+    FAILED:  [L('修改失败', 'Failed'), 'pill-err'],
+  };
+  return m[st] || [st, 'pill-idle'];
+}
 
 let quickMcastTargetMAC = '';
 
@@ -3606,7 +4259,7 @@ function openQuickMcastIPModal(mac) {
     if (state.selectedIface.gateway) document.getElementById('qmGateway').value = state.selectedIface.gateway;
     const parts = (state.selectedIface.ip || '').split('.');
     if (parts.length === 4 && !document.getElementById('qmTargetIP').value) {
-      document.getElementById('qmTargetIP').placeholder = `例如 ${parts[0]}.${parts[1]}.${parts[2]}.150`;
+      document.getElementById('qmTargetIP').placeholder = L(`例如 ${parts[0]}.${parts[1]}.${parts[2]}.150`, `e.g. ${parts[0]}.${parts[1]}.${parts[2]}.150`);
     }
   }
   document.getElementById('qmPassword').value = '';
@@ -3629,11 +4282,11 @@ async function submitQuickMcastIP() {
   const password = document.getElementById('qmPassword').value;
 
   if (mode === 'static' && !ip) {
-    return toast('请输入目标静态 IP（或点击「选空闲IP」）');
+    return toast(L('请输入目标静态 IP（或点击「选空闲IP」）', 'Enter target static IP (or click "Pick Free IP")'));
   }
   const btn = document.getElementById('btnQmSubmit');
   btn.disabled = true;
-  btn.textContent = '修改中…';
+  btn.textContent = L('修改中…', 'Applying…');
   try {
     const res = await api('/api/ip/multicast-set', {
       method: 'POST',
@@ -3650,12 +4303,14 @@ async function submitQuickMcastIP() {
       })
     });
     closeModal('quickMcastIPModal');
-    toast(res.appliedIp ? `跨网段改 IP 成功！新 IP: ${res.appliedIp}` : '跨网段改 IP 成功，请点击刷新设备查看');
+    toast(res.appliedIp
+      ? L(`跨网段改 IP 成功！新 IP: ${res.appliedIp}`, `L2 IP updated! New IP: ${res.appliedIp}`)
+      : L('跨网段改 IP 成功，请点击刷新设备查看', 'L2 IP updated — click Refresh Devices to verify'));
   } catch (e) {
-    toast('组播改 IP 失败: ' + e.message);
+    toast(L('组播改 IP 失败: ', 'Multicast IP change failed: ') + e.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '立即修改';
+    btn.textContent = L('立即修改', 'Apply Now');
   }
 }
 
@@ -3703,7 +4358,7 @@ function selectAllIPTargets(checked) {
 async function exportIpTemplate(empty) {
   const macs = empty ? [] : Array.from(selectedIPMACs);
   if (!empty && !(state.devices || []).length) {
-    return toast('当前设备列表为空，请先扫描设备或点击「导出空模板」');
+    return toast(L('当前设备列表为空，请先扫描设备或点击「导出空模板」', 'Device list is empty — scan devices or click "Export Blank Template"'));
   }
   try {
     const res = await api('/api/ip/template/export', {
@@ -3714,13 +4369,13 @@ async function exportIpTemplate(empty) {
     if (res.unsupported) {
       const qs = empty ? 'empty=1' : 'empty=0&macs=' + encodeURIComponent(macs.join(','));
       window.location.href = '/api/ip/template/download?' + qs;
-      toast(empty ? '已导出空 IP 模板 CSV' : '已导出设备 IP 模板 CSV');
+      toast(empty ? L('已导出空 IP 模板 CSV', 'Exported blank IP CSV template') : L('已导出设备 IP 模板 CSV', 'Exported device IP CSV template'));
       return;
     }
     if (res.cancelled) return;
-    if (res.savedPath) toast('IP 模板已保存到: ' + res.savedPath);
+    if (res.savedPath) toast(L('IP 模板已保存到: ', 'IP template saved to: ') + res.savedPath);
   } catch (e) {
-    toast('导出模板失败: ' + e.message);
+    toast(L('导出模板失败: ', 'Export template failed: ') + e.message);
   }
 }
 
@@ -3733,10 +4388,13 @@ async function pickIpTemplate() {
     }
     if (res.cancelled) return;
     if (res.template) {
-      toast(`模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`);
+      toast(L(
+        `模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`,
+        `Template imported: ${res.template.totalRows} rows (${res.template.validRows} valid)`
+      ));
     }
   } catch (e) {
-    toast('导入模板失败: ' + e.message);
+    toast(L('导入模板失败: ', 'Import template failed: ') + e.message);
   }
 }
 
@@ -3750,12 +4408,15 @@ async function handleBrowserIpCsvFile(input) {
       body: file
     });
     const res = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(res.error || '导入失败');
+    if (!r.ok) throw new Error(res.error || L('导入失败', 'Import failed'));
     if (res.template) {
-      toast(`模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`);
+      toast(L(
+        `模板导入成功：共 ${res.template.totalRows} 行，有效 ${res.template.validRows} 行`,
+        `Template imported: ${res.template.totalRows} rows (${res.template.validRows} valid)`
+      ));
     }
   } catch (e) {
-    toast('导入模板失败: ' + e.message);
+    toast(L('导入模板失败: ', 'Import template failed: ') + e.message);
   }
   input.value = '';
 }
@@ -3763,17 +4424,17 @@ async function handleBrowserIpCsvFile(input) {
 async function clearIpTemplate() {
   try {
     await api('/api/ip/template/clear', { method: 'POST' });
-    toast('已清空已导入 IP 模板');
+    toast(L('已清空已导入 IP 模板', 'Imported IP template cleared'));
   } catch (e) { toast(e.message); }
 }
 
 async function startTemplateBatchIP() {
   const tpl = state.ipTemplate;
   if (!tpl || !tpl.rows || !tpl.rows.length) {
-    return toast('请先导出并填写 CSV 模板后再导入');
+    return toast(L('请先导出并填写 CSV 模板后再导入', 'Export, edit, and import a CSV template first'));
   }
   if (!tpl.validRows) {
-    return toast('当前模板中没有有效行，请检查目标 IP 与掩码/网关格式');
+    return toast(L('当前模板中没有有效行，请检查目标 IP 与掩码/网关格式', 'No valid rows in template — check target IP / netmask / gateway'));
   }
   const autoAddMissing = document.getElementById('ipAutoAddMissing').checked;
   const autoExportResult = document.getElementById('ipAutoExportTpl').checked;
@@ -3781,9 +4442,12 @@ async function startTemplateBatchIP() {
     ? tpl.validRows
     : tpl.rows.filter(r => r.valid && r.inDeviceList).length;
   if (!execCount) {
-    return toast('模板中有效行均不在设备列表中，请勾选「未在设备列表中设备自动添加」');
+    return toast(L('模板中有效行均不在设备列表中，请勾选「未在设备列表中设备自动添加」', 'Valid rows are not in inventory — check "Auto-add unlisted devices"'));
   }
-  if (!confirm(`确认按模板对 ${execCount} 台设备执行批量修改 IP？${autoAddMissing && tpl.newDeviceRows > 0 ? `\n（其中 ${tpl.newDeviceRows} 台未在列表中的设备将自动添加）` : ''}`)) {
+  if (!confirm(L(
+    `确认按模板对 ${execCount} 台设备执行批量修改 IP？${autoAddMissing && tpl.newDeviceRows > 0 ? `\n（其中 ${tpl.newDeviceRows} 台未在列表中的设备将自动添加）` : ''}`,
+    `Update IP addresses for ${execCount} device(s) from template?${autoAddMissing && tpl.newDeviceRows > 0 ? `\n(${tpl.newDeviceRows} unlisted device(s) will be auto-added.)` : ''}`
+  ))) {
     return;
   }
   try {
@@ -3797,9 +4461,9 @@ async function startTemplateBatchIP() {
         password: cachedGlobalPass
       })
     });
-    toast(`已启动模板批量改 IP（目标 ${execCount} 台）`);
+    toast(L(`已启动模板批量改 IP（目标 ${execCount} 台）`, `Started template batch IP update (${execCount} target(s))`));
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast(L('启动失败: ', 'Start failed: ') + e.message);
   }
 }
 
@@ -3808,7 +4472,7 @@ async function startOnlineBatchIP() {
     const d = (state.devices || []).find(x => x.mac === m);
     return d && isIPModifiable(d);
   });
-  if (!macs.length) return toast('请先在左侧勾选至少 1 台可达或组播可见的目标设备');
+  if (!macs.length) return toast(L('请先在左侧勾选至少 1 台可达或组播可见的目标设备', 'Select at least 1 reachable or multicast-visible device on the left'));
 
   const mode = document.getElementById('ipOnlineMode').value || 'static';
   const startIp = document.getElementById('ipOnlineStartIP').value.trim();
@@ -3819,12 +4483,12 @@ async function startOnlineBatchIP() {
   const autoExportResult = document.getElementById('ipAutoExportOnline').checked;
 
   if (mode === 'static' && !startIp) {
-    return toast('请输入起始 IP（或点击「选空闲IP」从可用 IP 检测中选择）');
+    return toast(L('请输入起始 IP（或点击「选空闲IP」从可用 IP 检测中选择）', 'Enter Start IP (or click "Pick Free IP")'));
   }
   const summary = mode === 'static'
-    ? `从 ${startIp} 起依次分配连续静态 IP`
-    : '统一切换为 DHCP 自动获取';
-  if (!confirm(`确认对已勾选的 ${macs.length} 台设备执行：${summary}？`)) {
+    ? L(`从 ${startIp} 起依次分配连续静态 IP`, `assign sequential static IPs starting at ${startIp}`)
+    : L('统一切换为 DHCP 自动获取', 'switch all to DHCP');
+  if (!confirm(L(`确认对已勾选的 ${macs.length} 台设备执行：${summary}？`, `Apply to ${macs.length} selected device(s): ${summary}?`))) {
     return;
   }
   try {
@@ -3844,22 +4508,22 @@ async function startOnlineBatchIP() {
         password: cachedGlobalPass
       })
     });
-    toast(`已启动在线批量改 IP（目标 ${macs.length} 台）`);
+    toast(L(`已启动在线批量改 IP（目标 ${macs.length} 台）`, `Started online batch IP update (${macs.length} target(s))`));
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast(L('启动失败: ', 'Start failed: ') + e.message);
   }
 }
 
 async function cancelBatchIP() {
   try {
     await api('/api/ip/cancel', { method: 'POST' });
-    toast('已中止批量改 IP 任务');
+    toast(L('已中止批量改 IP 任务', 'Batch IP job cancelled'));
   } catch (e) { toast(e.message); }
 }
 
 async function exportIpResultCSV() {
   if (!(state.ipTasks || []).length) {
-    return toast('当前暂无批量改 IP 结果可导出');
+    return toast(L('当前暂无批量改 IP 结果可导出', 'No batch IP results to export'));
   }
   try {
     const res = await api('/api/ip/export-result/save', { method: 'POST' });
@@ -3868,9 +4532,9 @@ async function exportIpResultCSV() {
       return;
     }
     if (res.cancelled) return;
-    if (res.savedPath) toast('结果清单已保存到: ' + res.savedPath);
+    if (res.savedPath) toast(L('结果清单已保存到: ', 'Results saved to: ') + res.savedPath);
   } catch (e) {
-    toast('导出结果清单失败: ' + e.message);
+    toast(L('导出结果清单失败: ', 'Export results failed: ') + e.message);
   }
 }
 
@@ -3878,12 +4542,12 @@ async function openIPResultFolder() {
   try {
     const res = await api('/api/ip/open-result-dir', { method: 'POST' });
     if (res.ok) {
-      toast('已打开报告目录: ' + res.dir);
+      toast(L('已打开报告目录: ', 'Opened report folder: ') + res.dir);
     } else {
-      toast('报告目录: ' + (res.dir || '') + (res.message ? ' (' + res.message + ')' : ''));
+      toast(L('报告目录: ', 'Report folder: ') + (res.dir || '') + (res.message ? ' (' + res.message + ')' : ''));
     }
   } catch (e) {
-    toast('打开文件夹失败: ' + e.message);
+    toast(L('打开文件夹失败: ', 'Failed to open folder: ') + e.message);
   }
 }
 
@@ -3948,7 +4612,7 @@ async function toggleIPProbe() {
   if (state.ipProbe && state.ipProbe.active) {
     try {
       await api('/api/ip/probe/cancel', { method: 'POST' });
-      toast('已取消 IP 检测');
+      toast(L('已取消 IP 检测', 'IP check cancelled'));
     } catch (e) { toast(e.message); }
     return;
   }
@@ -3956,7 +4620,7 @@ async function toggleIPProbe() {
   const startIp = getProbeOctetIP('probeS');
   const endIp = getProbeOctetIP('probeE');
   if (!startIp || !endIp) {
-    return toast('请输入合法的起始 IP 和结束 IP（每段 0~255）');
+    return toast(L('请输入合法的起始 IP 和结束 IP（每段 0~255）', 'Enter valid Start IP and End IP (0–255 per octet)'));
   }
   try {
     await api('/api/ip/probe/start', {
@@ -3965,7 +4629,7 @@ async function toggleIPProbe() {
       body: JSON.stringify({ ifaceKey, startIp, endIp })
     });
   } catch (e) {
-    toast('启动 IP 检测失败: ' + e.message);
+    toast(L('启动 IP 检测失败: ', 'Failed to start IP check: ') + e.message);
   }
 }
 
@@ -3973,7 +4637,7 @@ async function resetIPProbe() {
   try {
     await api('/api/ip/probe/reset', { method: 'POST' });
     onProbeNicChange(false);
-    toast('已重置检测区间');
+    toast(L('已重置检测区间', 'Probe range reset'));
   } catch (e) { toast(e.message); }
 }
 
@@ -3994,14 +4658,14 @@ function onClickFreeProbeCell(ipStr) {
       document.getElementById('qmGateway').value = info.gateway;
     }
   }
-  toast(`已复制空闲 IP ${ipStr} 并自动填入目标 IP`);
+  toast(L(`已复制空闲 IP ${ipStr} 并自动填入目标 IP`, `Copied free IP ${ipStr} and filled Target / Start IP`));
 }
 
 let lastProbeRenderSig = '';
 
 async function exportIPProbeCSV() {
   if (!state.ipProbe || !state.ipProbe.items || !state.ipProbe.items.length) {
-    return toast('暂无检测结果可导出');
+    return toast(L('暂无检测结果可导出', 'No scan results to export'));
   }
   try {
     const res = await api('/api/ip/probe/export/save', { method: 'POST' });
@@ -4010,9 +4674,9 @@ async function exportIPProbeCSV() {
       return;
     }
     if (res.cancelled) return;
-    if (res.savedPath) toast('检测结果已保存到: ' + res.savedPath);
+    if (res.savedPath) toast(L('检测结果已保存到: ', 'Scan results saved to: ') + res.savedPath);
   } catch (e) {
-    toast('导出失败: ' + e.message);
+    toast(L('导出失败: ', 'Export failed: ') + e.message);
   }
 }
 
@@ -4029,39 +4693,40 @@ function renderIPProbeModal() {
   const wrap = document.getElementById('probeGridWrap');
 
   if (!p || !p.items || !p.items.length) {
-    btn.textContent = '开始检测';
+    btn.textContent = L('开始检测', 'Start Check');
     btn.className = 'primary';
     expBtn.style.display = 'none';
-    statusEl.textContent = '等待检测';
-    totalEl.textContent = '总计 0';
+    statusEl.textContent = L('等待检测', 'Ready');
+    totalEl.textContent = L('总计 0', 'Total 0');
     freeEl.textContent = '0';
     occEl.textContent = '0';
     pendEl.textContent = '0';
-    if (lastProbeRenderSig !== 'empty') {
-      lastProbeRenderSig = 'empty';
-      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:120px 16px;">设置起始 IP 与结束 IP 后点击左侧「开始检测」，将通过二层 ARP 与多端口探测实时标注占用/空闲地址</div>';
+    const emptySig = 'empty|' + lang;
+    if (lastProbeRenderSig !== emptySig) {
+      lastProbeRenderSig = emptySig;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:120px 16px;">${L('设置起始 IP 与结束 IP 后点击左侧「开始检测」，将通过二层 ARP 与多端口探测实时标注占用/空闲地址', 'Set Start & End IP and click "Start Check" to probe free and used addresses via L2 ARP + TCP')}</div>`;
     }
     return;
   }
 
   if (p.active) {
-    btn.textContent = '取消检测';
+    btn.textContent = L('取消检测', 'Cancel Check');
     btn.className = 'danger-outline';
     expBtn.style.display = 'none';
-    statusEl.textContent = `检测中 (${p.percent || 0}%)`;
+    statusEl.textContent = L(`检测中 (${p.percent || 0}%)`, `Scanning (${p.percent || 0}%)`);
   } else {
-    btn.textContent = '开始检测';
+    btn.textContent = L('开始检测', 'Start Check');
     btn.className = 'primary';
     expBtn.style.display = 'inline-block';
-    statusEl.textContent = p.pendingCount > 0 ? `已中止 (${p.percent || 0}%)` : '';
+    statusEl.textContent = p.pendingCount > 0 ? L(`已中止 (${p.percent || 0}%)`, `Stopped (${p.percent || 0}%)`) : '';
   }
 
-  totalEl.textContent = `总计 ${p.total || 0}`;
+  totalEl.textContent = L(`总计 ${p.total || 0}`, `Total ${p.total || 0}`);
   freeEl.textContent = p.freeCount || 0;
   occEl.textContent = p.occupiedCount || 0;
   pendEl.textContent = p.pendingCount || 0;
 
-  const sig = `${p.startIp}|${p.endIp}|${p.checked}|${p.freeCount}|${p.occupiedCount}|${p.active}`;
+  const sig = `${lang}|${p.startIp}|${p.endIp}|${p.checked}|${p.freeCount}|${p.occupiedCount}|${p.active}`;
   if (sig === lastProbeRenderSig) return;
   lastProbeRenderSig = sig;
   const prevScroll = wrap ? wrap.scrollTop : 0;
@@ -4069,8 +4734,10 @@ function renderIPProbeModal() {
   grid.innerHTML = p.items.map(cell => {
     const st = cell.status || 'pending';
     const title = st === 'occupied'
-      ? `${cell.ip} · 已占用${cell.reason ? ' (' + cell.reason + ')' : ''}`
-      : (st === 'free' ? `${cell.ip} · 空闲（点击复制并设为起始 IP）` : `${cell.ip} · 待检测`);
+      ? L(`${cell.ip} · 已占用${cell.reason ? ' (' + cell.reason + ')' : ''}`, `${cell.ip} · Used${cell.reason ? ' (' + cell.reason + ')' : ''}`)
+      : (st === 'free'
+          ? L(`${cell.ip} · 空闲（点击复制并设为起始 IP）`, `${cell.ip} · Free (click to copy & set Start IP)`)
+          : L(`${cell.ip} · 待检测`, `${cell.ip} · Pending`));
     const clickAttr = st === 'free' ? `onclick="onClickFreeProbeCell('${cell.ip}')"` : '';
     return `<div class="probe-cell ${st}" title="${escapeHtml(title)}" ${clickAttr}>${escapeHtml(cell.label)}</div>`;
   }).join('');
@@ -4086,17 +4753,17 @@ function renderIPPage() {
   const filtered = devs.filter(d => !q || `${d.ip} ${d.mac} ${d.sn || ''}`.toLowerCase().includes(q));
   const tlist = document.getElementById('ipTargetList');
   if (!devs.length) {
-    tlist.innerHTML = '<div class="empty-tip" style="padding:84px 10px;">请先在「设备库」扫描局域网设备，或在右侧「模板修改」导入 CSV 自动添加</div>';
+    tlist.innerHTML = `<div class="empty-tip" style="padding:84px 10px;">${L('请先在「设备库」扫描局域网设备，或在右侧「模板修改」导入 CSV 自动添加', 'Scan LAN devices in "Devices", or import a CSV template on the right')}</div>`;
   } else if (!filtered.length) {
-    tlist.innerHTML = '<div class="empty-tip" style="padding:84px 10px;">未匹配到符合筛选条件的设备</div>';
+    tlist.innerHTML = `<div class="empty-tip" style="padding:84px 10px;">${L('未匹配到符合筛选条件的设备', 'No devices match filter')}</div>`;
   } else {
     tlist.innerHTML = filtered.map(d => {
       const mod = isIPModifiable(d);
       const isCrossMcast = !(d.reachable || d.sameSubnet) && d.discoveryMode === 'multicast';
       const checked = selectedIPMACs.has(d.mac) ? 'checked' : '';
       const [lbl, cls] = isCrossMcast
-        ? ['跨网段·组播改IP', 'pill-warn']
-        : (pillMap[d.state] || [d.state, 'pill-idle']);
+        ? [L('跨网段·组播改IP', 'Cross-Subnet · L2'), 'pill-warn']
+        : getPill(d.state);
       return `<label class="target-item ${mod ? '' : 'disabled'}">
         <input type="checkbox" ${checked} ${mod ? '' : 'disabled'} onchange="toggleIPTarget('${d.mac}', this.checked)" />
         <span class="mono" style="min-width:116px;font-weight:500">${escapeHtml(d.ip)}</span>
@@ -4107,18 +4774,21 @@ function renderIPPage() {
   }
 
   const selModCnt = Array.from(selectedIPMACs).filter(m => modDevs.some(d => d.mac === m)).length;
-  document.getElementById('ipTargetFooter').textContent = `已选 ${selModCnt} 台（可改IP ${modDevs.length} 台 / 共 ${devs.length} 台）`;
+  document.getElementById('ipTargetFooter').textContent = L(
+    `已选 ${selModCnt} 台（可改IP ${modDevs.length} 台 / 共 ${devs.length} 台）`,
+    `Selected ${selModCnt} (${modDevs.length} configurable / ${devs.length} total)`
+  );
   document.getElementById('ipOnlineHint').textContent = selModCnt > 0
-    ? `已选 ${selModCnt} 台设备（同网段走 HTTPS，跨网段自动走二层组播加密改 IP）`
-    : '请勾选左侧可达或组播可见设备';
+    ? L(`已选 ${selModCnt} 台设备（同网段走 HTTPS，跨网段自动走二层组播加密改 IP）`, `${selModCnt} device(s) selected (HTTPS for same-subnet; L2 encrypted multicast for cross-subnet)`)
+    : L('请勾选左侧可达或组播可见设备', 'Select reachable or multicast-visible devices on the left');
 
   const btnExpSel = document.getElementById('btnExportSelectedIpCsv');
   if (selModCnt > 0) {
-    btnExpSel.textContent = `导出已选设备 (${selModCnt})`;
+    btnExpSel.textContent = L(`导出已选设备 (${selModCnt})`, `Export Selected (${selModCnt})`);
   } else if (devs.length > 0) {
-    btnExpSel.textContent = `导出全部设备 (${devs.length})`;
+    btnExpSel.textContent = L(`导出全部设备 (${devs.length})`, `Export All (${devs.length})`);
   } else {
-    btnExpSel.textContent = '导出已选设备';
+    btnExpSel.textContent = L('导出已选设备', 'Export Selected');
   }
 
   // Template preview
@@ -4137,11 +4807,11 @@ function renderIPPage() {
     previewBox.style.display = 'block';
     const previewRows = (tpl.rows || []).slice(0, 40).map(r => {
       const badge = r.valid
-        ? (r.inDeviceList ? '<span class="pill pill-ok">有效</span>' : '<span class="pill pill-info">待新增</span>')
-        : `<span class="pill pill-err" title="${escapeHtml(r.issue || '')}">无效</span>`;
+        ? (r.inDeviceList ? `<span class="pill pill-ok">${L('有效', 'Valid')}</span>` : `<span class="pill pill-info">${L('待新增', 'New')}</span>`)
+        : `<span class="pill pill-err" title="${escapeHtml(r.issue || '')}">${L('无效', 'Invalid')}</span>`;
       const targetTxt = r.valid
         ? (r.targetMode === 'dhcp' ? '→ DHCP' : `→ ${r.targetIp}`)
-        : (r.issue || '格式错误');
+        : (r.issue || L('格式错误', 'Invalid format'));
       return `<div class="tpl-preview-row">
         <span class="mono">#${r.rowNum} ${escapeHtml(r.oldIp || '-')}</span>
         <span class="mono" style="color:var(--text-secondary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(targetTxt)}</span>
@@ -4149,12 +4819,15 @@ function renderIPPage() {
       </div>`;
     }).join('');
     const moreHint = (tpl.rows || []).length > 40
-      ? `<div style="font-size:11px;color:var(--text-muted);padding-top:4px;">仅预览前 40 行，共 ${tpl.totalRows} 行</div>`
+      ? `<div style="font-size:11px;color:var(--text-muted);padding-top:4px;">${L(`仅预览前 40 行，共 ${tpl.totalRows} 行`, `Showing first 40 of ${tpl.totalRows} rows`)}</div>`
       : '';
     previewBox.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
         <span><b>${escapeHtml(tpl.fileName)}</b></span>
-        <span style="color:var(--text-secondary);">共 ${tpl.totalRows} 行 · <b style="color:var(--accent)">有效 ${tpl.validRows}</b> · 异常 ${tpl.invalidRows} · 待新增 ${tpl.newDeviceRows}</span>
+        <span style="color:var(--text-secondary);">${L(
+          `共 ${tpl.totalRows} 行 · <b style="color:var(--accent)">有效 ${tpl.validRows}</b> · 异常 ${tpl.invalidRows} · 待新增 ${tpl.newDeviceRows}`,
+          `Total ${tpl.totalRows} · <b style="color:var(--accent)">Valid ${tpl.validRows}</b> · Invalid ${tpl.invalidRows} · New ${tpl.newDeviceRows}`
+        )}</span>
       </div>
       <div class="tpl-preview-list">${previewRows}${moreHint}</div>
     `;
@@ -4171,16 +4844,19 @@ function renderIPPage() {
   const pbody = document.getElementById('ipProgressTableBody');
   const okCnt = tasks.filter(t => t.state === 'SUCCESS').length;
   const failCnt = tasks.filter(t => t.state === 'FAILED').length;
-  const savedHint = state.lastIpResultFile && !busy ? ' · 结果已自动导出' : '';
+  const savedHint = state.lastIpResultFile && !busy ? L(' · 结果已自动导出', ' · Report auto-exported') : '';
   document.getElementById('ipProgressSummary').textContent = tasks.length
-    ? `总计 ${tasks.length} 台 · 成功 ${okCnt} · 失败 ${failCnt}${busy ? ' · 执行中…' : savedHint}`
-    : '等待启动';
+    ? L(
+        `总计 ${tasks.length} 台 · 成功 ${okCnt} · 失败 ${failCnt}${busy ? ' · 执行中…' : savedHint}`,
+        `Total ${tasks.length} · Success ${okCnt} · Failed ${failCnt}${busy ? ' · Running…' : savedHint}`
+      )
+    : L('等待启动', 'Idle');
 
   if (!tasks.length) {
-    pbody.innerHTML = '<tr><td colspan="6" class="empty-tip">导入 IP 模板或在「在线修改」点击确定后，将在此实时显示每台设备的 IP 修改结果</td></tr>';
+    pbody.innerHTML = `<tr><td colspan="6" class="empty-tip">${L('导入 IP 模板或在「在线修改」点击确定后，将在此实时显示每台设备的 IP 修改结果', 'Live per-device IP update results will appear here')}</td></tr>`;
   } else {
     pbody.innerHTML = tasks.map(t => {
-      const [lbl, cls] = ipPillMap[t.state] || [t.state, 'pill-idle'];
+      const [lbl, cls] = getIPPill(t.state);
       let fillCls = '';
       if (t.state === 'SUCCESS') fillCls = 'done';
       if (t.state === 'FAILED') fillCls = 'fail';
@@ -4190,7 +4866,7 @@ function renderIPPage() {
       return `<tr>
         <td class="mono" style="font-weight:500">${escapeHtml(t.oldIp)}<div style="font-size:11px;color:var(--text-muted)">${escapeHtml(t.mac || '-')}</div></td>
         <td class="mono" style="font-size:12px;">${escapeHtml(targetDesc)}</td>
-        <td>${escapeHtml(t.message || '-')}</td>
+        <td>${escapeHtml(trServerMsg(t.message))}</td>
         <td>
           <span class="progress-track"><span class="progress-fill ${fillCls}" style="display:block;width:${t.progressPct || 0}%"></span></span>
           <span class="mono">${t.progressPct || 0}%</span>
@@ -4207,16 +4883,7 @@ function connectSSE() {
   es.onmessage = (ev) => {
     try {
       state = JSON.parse(ev.data);
-      const maxC = getMaxConcurrency();
-      const isWifi = !!(state.selectedIface && state.selectedIface.isWireless);
-      document.getElementById('batchConcurrency').max = maxC;
-      document.getElementById('setConcurrency').max = maxC;
-      document.getElementById('batchConcurrencyHint').textContent = isWifi
-        ? `当前为 Wi-Fi 网卡，并发烧录上限 ${maxC} 台（推荐 4 台）`
-        : `上限 ${maxC} 台（千兆有线推荐 10 台；Wi-Fi 网卡自动限 5 台）`;
-      document.getElementById('setConcurrencyHint').textContent = isWifi
-        ? `当前已选 Wi-Fi 网卡，同时烧录/分发上限自动限制为 ${maxC} 台（推荐 4 台）。`
-        : `同时烧录/分发上限为 ${maxC} 台（千兆有线推荐 10 台；切换 Wi-Fi 网卡时上限自动降至 5 台）。`;
+      updateConcurrencyHints();
       if (state.concurrency) {
         document.getElementById('batchConcurrency').value = state.concurrency;
         document.getElementById('setConcurrency').value = state.concurrency;
@@ -4233,6 +4900,7 @@ function connectSSE() {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+  applyLanguage();
   await loadInterfaces();
   connectSSE();
 });

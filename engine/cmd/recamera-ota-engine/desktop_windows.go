@@ -105,6 +105,13 @@ func runDesktopWindow(urlStr string) error {
 	}
 	defer w.Destroy()
 
+	_ = w.Bind("setNativeWindowTitle", func(title string) error {
+		w.Dispatch(func() {
+			w.SetTitle(title)
+		})
+		return nil
+	})
+
 	w.SetSize(minW, minH, webview2.HintMin)
 	w.Navigate(urlStr)
 	w.Run()
