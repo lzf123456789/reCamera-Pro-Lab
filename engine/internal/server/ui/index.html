@@ -3234,7 +3234,7 @@ async function cancelJob() {
 }
 
 async function clearLogs() { await api('/api/logs/clear', { method: 'POST' }); }
-function exportLogs() { window.location.href = '/api/logs/export'; }
+function exportLogs() { window.location.href = '/api/logs/export?lang=' + encodeURIComponent(lang); }
 function exportCSV(failedOnly) { window.location.href = '/api/export-csv?failedOnly=' + (failedOnly ? '1' : '0'); }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 
@@ -3485,7 +3485,8 @@ function renderAll() {
   // Logs
   const logEl = document.getElementById('logConsole');
   const nearBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
-  logEl.textContent = (state.logs || []).join('\n');
+  const logLines = (lang === 'en' && Array.isArray(state.logsEn)) ? state.logsEn : (state.logs || []);
+  logEl.textContent = logLines.join('\n');
   if (nearBottom) logEl.scrollTop = logEl.scrollHeight;
 
   renderFirmwareTable();

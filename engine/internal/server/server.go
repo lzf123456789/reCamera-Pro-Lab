@@ -438,7 +438,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("/api/logs/export", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="recamera-pro-lab.log"`)
-		_, _ = w.Write(s.orch.ExportLogs())
+		_, _ = w.Write(s.orch.ExportLogsLang(r.URL.Query().Get("lang")))
 	})
 
 	s.mux.HandleFunc("/api/export-csv", func(w http.ResponseWriter, r *http.Request) {

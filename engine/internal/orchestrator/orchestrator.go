@@ -244,6 +244,7 @@ type Snapshot struct {
 	Phase           string               `json:"phase"`
 	Devices         []ManagedDevice      `json:"devices"`
 	Logs            []string             `json:"logs"`
+	LogsEn          []string             `json:"logsEn"`
 	UpdatedAtUnix   int64                `json:"updatedAtUnix"`
 }
 
@@ -280,6 +281,7 @@ type Orchestrator struct {
 	canaryByMD5     map[string]bool
 	devices         map[string]*ManagedDevice
 	logs            []string
+	logsEn          []string
 	busy            bool
 	phase           string
 	mcastPort       int
@@ -318,8 +320,12 @@ func New() *Orchestrator {
 func (o *Orchestrator) appendLogLocked(format string, args ...any) {
 	line := fmt.Sprintf("[%s] %s", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
 	o.logs = append(o.logs, line)
+	o.logsEn = append(o.logsEn, TranslateLogLineEn(line))
 	if len(o.logs) > 800 {
 		o.logs = o.logs[len(o.logs)-800:]
+	}
+	if len(o.logsEn) > 800 {
+		o.logsEn = o.logsEn[len(o.logsEn)-800:]
 	}
 }
 
@@ -333,14 +339,22 @@ func (o *Orchestrator) Log(format string, args ...any) {
 func (o *Orchestrator) ClearLogs() {
 	o.mu.Lock()
 	o.logs = nil
+	o.logsEn = nil
 	o.appendLogLocked("日志已清空")
 	o.mu.Unlock()
 	o.notify()
 }
 
 func (o *Orchestrator) ExportLogs() []byte {
+	return o.ExportLogsLang("zh")
+}
+
+func (o *Orchestrator) ExportLogsLang(lang string) []byte {
 	o.mu.RLock()
 	defer o.mu.RUnlock()
+	if strings.EqualFold(lang, "en") {
+		return []byte(strings.Join(o.logsEn, "\n") + "\n")
+	}
 	return []byte(strings.Join(o.logs, "\n") + "\n")
 }
 
@@ -441,6 +455,8 @@ func (o *Orchestrator) Snapshot() Snapshot {
 
 	logsCopy := make([]string, len(o.logs))
 	copy(logsCopy, o.logs)
+	logsEnCopy := make([]string, len(o.logsEn))
+	copy(logsEnCopy, o.logsEn)
 
 	var fwImportCopy *FirmwareImportProgress
 	if o.fwImport != nil {
@@ -569,6 +585,7 @@ func (o *Orchestrator) Snapshot() Snapshot {
 		Phase:           o.phase,
 		Devices:         devs,
 		Logs:            logsCopy,
+		LogsEn:          logsEnCopy,
 		UpdatedAtUnix:   nowUnix,
 	}
 }
