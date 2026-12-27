@@ -405,6 +405,129 @@ func (c *Client) SetLanNetwork(ctx context.Context, cfg LanNetworkConfig) (*SetL
 	}, nil
 }
 
+// ValidateDeviceName checks the device name rules matching system_api.cpp:
+// trimmed UTF-8 string, 1..64 bytes, no ASCII control characters.
+func ValidateDeviceName(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", fmt.Errorf("设备名称不能为空")
+	}
+	if len(trimmed) > 64 {
+		return "", fmt.Errorf("设备名称过长（最多 64 字节，当前 %d 字节）", len(trimmed))
+	}
+	for i := 0; i < len(trimmed); i++ {
+		if trimmed[i] < 0x20 || trimmed[i] == 0x7f {
+			return "", fmt.Errorf("设备名称不能包含不可见控制字符")
+		}
+	}
+	return trimmed, nil
+}
+
+// GetDeviceName queries GET /cgi-bin/entry.cgi/system/device-name.
+func (c *Client) GetDeviceName(ctx context.Context) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/system/device-name", nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("读取设备名称失败: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if err := checkAPIError(resp.StatusCode, body); err != nil {
+		return "", err
+	}
+	var out struct {
+		DeviceName string `json:"sDeviceName"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		return "", fmt.Errorf("解析设备名称响应失败: %w", err)
+	}
+	if strings.TrimSpace(out.DeviceName) == "" {
+		return "reCamera Pro", nil
+	}
+	return strings.TrimSpace(out.DeviceName), nil
+}
+
+// SetDeviceName invokes PUT /cgi-bin/entry.cgi/system/device-name to persist the device's custom name.
+func (c *Client) SetDeviceName(ctx context.Context, name string) (string, error) {
+	trimmed, err := ValidateDeviceName(name)
+	if err != nil {
+		return "", err
+	}
+	payload, _ := json.Marshal(map[string]string{
+		"sDeviceName": trimmed,
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.baseURL+"/system/device-name", bytes.NewReader(payload))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("设置设备名称请求失败: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if err := checkAPIError(resp.StatusCode, body); err != nil {
+		return "", fmt.Errorf("设置设备名称失败: %w", err)
+	}
+	return trimmed, nil
+}
+
+// SetOSDChannelName updates channelNameOverlay.sChannelName via GET+PUT /cgi-bin/entry.cgi/osd/cfg.
+func (c *Client) SetOSDChannelName(ctx context.Context, name string) error {
+	trimmed, err := ValidateDeviceName(name)
+	if err != nil {
+		return err
+	}
+	getReq, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/osd/cfg", nil)
+	if err != nil {
+		return err
+	}
+	getResp, err := c.httpClient.Do(getReq)
+	if err != nil {
+		return fmt.Errorf("读取 OSD 配置失败: %w", err)
+	}
+	getBody, _ := io.ReadAll(getResp.Body)
+	getResp.Body.Close()
+	if err := checkAPIError(getResp.StatusCode, getBody); err != nil {
+		return fmt.Errorf("读取 OSD 配置失败: %w", err)
+	}
+
+	var cfg map[string]any
+	if err := json.Unmarshal(getBody, &cfg); err != nil || cfg == nil {
+		return fmt.Errorf("解析 OSD 配置失败")
+	}
+	ch, ok := cfg["channelNameOverlay"].(map[string]any)
+	if !ok || ch == nil {
+		return fmt.Errorf("OSD 配置缺少 channelNameOverlay 字段")
+	}
+	ch["sChannelName"] = trimmed
+
+	putBody, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	putReq, err := http.NewRequestWithContext(ctx, http.MethodPut, c.baseURL+"/osd/cfg", bytes.NewReader(putBody))
+	if err != nil {
+		return err
+	}
+	putReq.Header.Set("Content-Type", "application/json")
+	putResp, err := c.httpClient.Do(putReq)
+	if err != nil {
+		return fmt.Errorf("写入 OSD 通道名失败: %w", err)
+	}
+	defer putResp.Body.Close()
+	respBody, _ := io.ReadAll(putResp.Body)
+	if err := checkAPIError(putResp.StatusCode, respBody); err != nil {
+		return fmt.Errorf("更新 OSD 通道名失败: %w", err)
+	}
+	return nil
+}
+
 // ActivateFirstPassword sets the initial admin password on an unactivated (bFirst=true) device.
 func (c *Client) ActivateFirstPassword(ctx context.Context, newPassword string) error {
 	pub, err := c.GetPublicKey(ctx)

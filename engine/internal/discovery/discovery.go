@@ -31,6 +31,7 @@ type probePacket struct {
 // DeviceInfo represents a reCamera Pro discovered via UDP multicast, unicast IP range, or manual add.
 type DeviceInfo struct {
 	Product         string `json:"product"`
+	DeviceName      string `json:"deviceName"`
 	Board           string `json:"board"`
 	MAC             string `json:"mac"`
 	SN              string `json:"sn"`
@@ -57,6 +58,7 @@ type probeMatchPacket struct {
 	ProtoVersion    int    `json:"protoVersion"`
 	UUID            string `json:"uuid"`
 	Product         string `json:"product"`
+	DeviceName      string `json:"deviceName"`
 	Board           string `json:"board"`
 	MAC             string `json:"mac"`
 	SN              string `json:"sn"`
@@ -157,8 +159,14 @@ func buildDeviceInfo(resp probeMatchPacket, hostIface netif.InterfaceInfo, srcAd
 	sameSubnet := netif.SameSubnet(hostIface.IP, hostIface.Netmask, devIP)
 	reachable := sameSubnet || mode == "unicast" || mode == "manual"
 
+	devName := strings.TrimSpace(resp.DeviceName)
+	if devName == "" {
+		devName = "reCamera Pro"
+	}
+
 	return DeviceInfo{
 		Product:         resp.Product,
+		DeviceName:      devName,
 		Board:           resp.Board,
 		MAC:             mac,
 		SN:              resp.SN,

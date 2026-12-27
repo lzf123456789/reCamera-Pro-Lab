@@ -1122,6 +1122,198 @@ func (s *Server) registerRoutes() {
 		w.Header().Set("Content-Disposition", `attachment; filename="recamera-ip-probe.csv"`)
 		_, _ = w.Write(data)
 	})
+
+	// ---------------- Batch Device Rename APIs ----------------
+
+	s.mux.HandleFunc("/api/name/template/export", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			MACs  []string `json:"macs"`
+			Empty bool     `json:"empty"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		defaultName := "recamera-name-devices.csv"
+		if req.Empty {
+			defaultName = "recamera-name-template.csv"
+		}
+		if !filedialog.Supported() {
+			writeJSON(w, http.StatusOK, map[string]any{"unsupported": true, "fileName": defaultName})
+			return
+		}
+		dst, err := filedialog.SaveCSVAs(defaultName)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if dst == "" {
+			writeJSON(w, http.StatusOK, map[string]any{"cancelled": true})
+			return
+		}
+		data := s.orch.ExportNameTemplateCSV(req.MACs, req.Empty)
+		if err := os.WriteFile(dst, data, 0o644); err != nil {
+			writeErr(w, http.StatusInternalServerError, fmt.Sprintf("保存改名模板失败: %v", err))
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "savedPath": dst})
+	})
+
+	s.mux.HandleFunc("/api/name/template/download", func(w http.ResponseWriter, r *http.Request) {
+		empty := r.URL.Query().Get("empty") == "1"
+		var macs []string
+		if raw := strings.TrimSpace(r.URL.Query().Get("macs")); raw != "" {
+			for _, m := range strings.Split(raw, ",") {
+				if trimmed := strings.TrimSpace(m); trimmed != "" {
+					macs = append(macs, trimmed)
+				}
+			}
+		}
+		data := s.orch.ExportNameTemplateCSV(macs, empty)
+		fileName := "recamera-name-devices.csv"
+		if empty {
+			fileName = "recamera-name-template.csv"
+		}
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", fileName))
+		_, _ = w.Write(data)
+	})
+
+	s.mux.HandleFunc("/api/name/template/pick", func(w http.ResponseWriter, r *http.Request) {
+		if !filedialog.Supported() {
+			writeJSON(w, http.StatusOK, map[string]any{"unsupported": true})
+			return
+		}
+		path, err := filedialog.PickCSV()
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if path == "" {
+			writeJSON(w, http.StatusOK, map[string]any{"cancelled": true})
+			return
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, fmt.Sprintf("读取 CSV 模板失败: %v", err))
+			return
+		}
+		sum, err := s.orch.LoadNameTemplateCSV(filepath.Base(path), raw)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"template": sum, "path": path})
+	})
+
+	s.mux.HandleFunc("/api/name/template/upload", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeErr(w, http.StatusMethodNotAllowed, "POST required")
+			return
+		}
+		fileName := r.Header.Get("X-File-Name")
+		if fileName == "" {
+			fileName = "name-template.csv"
+		}
+		fileName = filepath.Base(fileName)
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 10*1024*1024))
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, fmt.Sprintf("读取上传 CSV 失败: %v", err))
+			return
+		}
+		sum, err := s.orch.LoadNameTemplateCSV(fileName, raw)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"template": sum})
+	})
+
+	s.mux.HandleFunc("/api/name/template/clear", func(w http.ResponseWriter, r *http.Request) {
+		s.orch.ClearNameTemplate()
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
+
+	s.mux.HandleFunc("/api/name/batch-online", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			MACs             []string `json:"macs"`
+			Mode             string   `json:"mode"` // "sequence" | "fixed"
+			FixedName        string   `json:"fixedName"`
+			Prefix           string   `json:"prefix"`
+			StartNum         int      `json:"startNum"`
+			PadWidth         int      `json:"padWidth"`
+			SyncOSD          bool     `json:"syncOsd"`
+			AutoExportResult bool     `json:"autoExportResult"`
+			Username         string   `json:"username"`
+			Password         string   `json:"password"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if req.Password != "" || req.Username != "" {
+			s.orch.SetGlobalCredentials(req.Username, req.Password)
+		}
+		if err := s.orch.StartOnlineBatchRename(req.MACs, req.Mode, req.FixedName, req.Prefix, req.StartNum, req.PadWidth, req.SyncOSD, req.AutoExportResult); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
+
+	s.mux.HandleFunc("/api/name/batch-template", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			AutoAddMissing   bool   `json:"autoAddMissing"`
+			SyncOSD          bool   `json:"syncOsd"`
+			AutoExportResult bool   `json:"autoExportResult"`
+			Username         string `json:"username"`
+			Password         string `json:"password"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if req.Password != "" || req.Username != "" {
+			s.orch.SetGlobalCredentials(req.Username, req.Password)
+		}
+		if err := s.orch.StartTemplateBatchRename(req.AutoAddMissing, req.SyncOSD, req.AutoExportResult); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
+
+	s.mux.HandleFunc("/api/name/cancel", func(w http.ResponseWriter, r *http.Request) {
+		s.orch.CancelNameBatch()
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
+
+	s.mux.HandleFunc("/api/name/export-result/save", func(w http.ResponseWriter, r *http.Request) {
+		defaultName := "recamera-name-result.csv"
+		if !filedialog.Supported() {
+			writeJSON(w, http.StatusOK, map[string]any{"unsupported": true, "fileName": defaultName})
+			return
+		}
+		dst, err := filedialog.SaveCSVAs(defaultName)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if dst == "" {
+			writeJSON(w, http.StatusOK, map[string]any{"cancelled": true})
+			return
+		}
+		data := s.orch.ExportNameResultCSV()
+		if err := os.WriteFile(dst, data, 0o644); err != nil {
+			writeErr(w, http.StatusInternalServerError, fmt.Sprintf("保存改名结果失败: %v", err))
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "savedPath": dst})
+	})
+
+	s.mux.HandleFunc("/api/name/export-result", func(w http.ResponseWriter, r *http.Request) {
+		data := s.orch.ExportNameResultCSV()
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="recamera-name-result.csv"`)
+		_, _ = w.Write(data)
+	})
 }
 
 func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {

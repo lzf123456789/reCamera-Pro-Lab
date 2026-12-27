@@ -461,3 +461,71 @@ func TestSetLanNetworkStaticAndDHCP(t *testing.T) {
 		t.Fatalf("expected DHCP DNS mode false, got: %+v", gotDHCPPayload)
 	}
 }
+
+func TestSetDeviceNameAndOSD(t *testing.T) {
+	if _, err := ValidateDeviceName("   "); err == nil {
+		t.Fatalf("expected error for blank device name")
+	}
+	if _, err := ValidateDeviceName("bad\nname"); err == nil {
+		t.Fatalf("expected error for control char in device name")
+	}
+
+	var mu sync.Mutex
+	curName := "reCamera Pro"
+	curOSD := "reCamera Pro"
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/cgi-bin/entry.cgi/system/device-name":
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 0, "sDeviceName": curName})
+		case r.Method == http.MethodPut && r.URL.Path == "/cgi-bin/entry.cgi/system/device-name":
+			var body struct {
+				Name string `json:"sDeviceName"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			curName = body.Name
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 0, "message": "success", "sDeviceName": curName})
+		case r.Method == http.MethodGet && r.URL.Path == "/cgi-bin/entry.cgi/osd/cfg":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"attribute":          map[string]any{"iFontSize": 32},
+				"channelNameOverlay": map[string]any{"iEnabled": 1, "iPositionX": 0.05, "iPositionY": 0.05, "sChannelName": curOSD},
+			})
+		case r.Method == http.MethodPut && r.URL.Path == "/cgi-bin/entry.cgi/osd/cfg":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			ch, _ := body["channelNameOverlay"].(map[string]any)
+			curOSD, _ = ch["sChannelName"].(string)
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": 0, "message": "success"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer ts.Close()
+
+	u, _ := url.Parse(ts.URL)
+	port, _ := strconv.Atoi(u.Port())
+	cli, err := New("127.0.0.1", u.Hostname(), port, false, 16*1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+
+	got, err := cli.GetDeviceName(ctx)
+	if err != nil || got != "reCamera Pro" {
+		t.Fatalf("unexpected default device name: %q err=%v", got, err)
+	}
+	if _, err := cli.SetDeviceName(ctx, "东门入口-01"); err != nil {
+		t.Fatalf("SetDeviceName failed: %v", err)
+	}
+	if curName != "东门入口-01" {
+		t.Fatalf("expected curName updated, got %q", curName)
+	}
+	if err := cli.SetOSDChannelName(ctx, "东门入口-01"); err != nil {
+		t.Fatalf("SetOSDChannelName failed: %v", err)
+	}
+	if curOSD != "东门入口-01" {
+		t.Fatalf("expected curOSD updated, got %q", curOSD)
+	}
+}

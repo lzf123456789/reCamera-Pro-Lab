@@ -195,6 +195,26 @@ var (
 		{regexp.MustCompile(`^可用 IP 检测完成: 共 (\d+) 个，空闲 (\d+) 个，已占用 (\d+) 个$`),
 			"Available IP check completed: $1 total, $2 free, $3 used"},
 
+		// Batch device rename logs
+		{regexp.MustCompile(`^已导入批量改名模板 (.+): 共 (\d+) 行 \(有效 (\d+), 异常 (\d+), 待新增设备 (\d+)\)$`),
+			"Imported batch rename template $1: $2 rows ($3 valid, $4 invalid, $5 new)"},
+		{regexp.MustCompile(`^在线批量改名启动: 目标 (\d+) 台, 模式=([^,]+), 同步OSD=([^ ]+) \(并发=(\d+)\)$`),
+			"Online batch rename started: $1 target(s), mode=$2, syncOSD=$3 (concurrency=$4)"},
+		{regexp.MustCompile(`^模板批量改名启动: 目标 (\d+) 台设备 \(并发=(\d+), 自动添加=([^,]+), 同步OSD=([^)]+)\)$`),
+			"Template batch rename started: $1 target(s) (concurrency=$2, autoAdd=$3, syncOSD=$4)"},
+		{regexp.MustCompile(`^改名登录失败: (.*)$`),
+			"Login for rename failed: $1"},
+		{regexp.MustCompile(`^修改设备名称失败: (.*)$`),
+			"Device rename failed: $1"},
+		{regexp.MustCompile(`^修改设备名称成功 -> (.+) \(syncOSD=([^)]+)\)$`),
+			"Device renamed -> $1 (syncOSD=$2)"},
+		{regexp.MustCompile(`^批量改名完成: 成功 (\d+) 台, 失败 (\d+) 台（结果已自动保存至 (.+)）$`),
+			"Batch rename finished: $1 succeeded, $2 failed (report auto-saved to $3)"},
+		{regexp.MustCompile(`^批量改名完成: 成功 (\d+) 台, 失败 (\d+) 台$`),
+			"Batch rename finished: $1 succeeded, $2 failed"},
+		{regexp.MustCompile(`^用户手动中止了批量改名任务$`),
+			"Batch rename cancelled by user"},
+
 		// Common failDevice() messages forwarded to logs
 		{regexp.MustCompile(`^登录失败: (.*)$`), "Login failed: $1"},
 		{regexp.MustCompile(`^上传失败: (.*)$`), "Upload failed: $1"},

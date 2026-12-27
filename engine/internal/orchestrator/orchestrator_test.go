@@ -201,3 +201,39 @@ func TestIPTemplateAndSequentialAllocation(t *testing.T) {
 		}
 	}
 }
+
+func TestNameTemplateAndSequenceGeneration(t *testing.T) {
+	o := New()
+	_, unsub := o.Subscribe()
+	defer unsub()
+
+	dev, err := o.AddManualDevice("192.168.8.141", 443, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	csvBytes := o.ExportNameTemplateCSV([]string{dev.MAC}, false)
+	if !bytes.Contains(csvBytes, []byte("192.168.8.141")) || !bytes.Contains(csvBytes, []byte("reCamera Pro")) {
+		t.Fatalf("expected exported name CSV to contain IP and default name reCamera Pro, got %q", string(csvBytes))
+	}
+
+	filled := "\xef\xbb\xbfIP地址,端口,MAC,SN,当前名称,新名称\n" +
+		"192.168.8.141,443,,,reCamera Pro,A栋-东门-01\n" +
+		"192.168.8.142,443,,,reCamera Pro,A栋-西门-02\n" +
+		"192.168.8.143,443,,,reCamera Pro,\n"
+	sum, err := o.LoadNameTemplateCSV("names.csv", []byte(filled))
+	if err != nil {
+		t.Fatalf("LoadNameTemplateCSV failed: %v", err)
+	}
+	if sum.TotalRows != 3 || sum.ValidRows != 2 || sum.InvalidRows != 1 || sum.NewDeviceRows != 1 {
+		t.Fatalf("unexpected name template summary: %+v", sum)
+	}
+
+	seq, err := GenerateSequentialNames("东门-", 1, 2, 3)
+	if err != nil {
+		t.Fatalf("GenerateSequentialNames failed: %v", err)
+	}
+	if seq[0] != "东门-01" || seq[1] != "东门-02" || seq[2] != "东门-03" {
+		t.Fatalf("unexpected sequential names: %v", seq)
+	}
+}

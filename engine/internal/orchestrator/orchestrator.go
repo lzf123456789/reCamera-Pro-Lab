@@ -212,28 +212,73 @@ type IPTemplateSummary struct {
 	Rows          []IPTemplateRow `json:"rows"`
 }
 
+// NameTask tracks per-device progress during online or template batch device renaming.
+type NameTask struct {
+	Key           string `json:"key"`
+	MAC           string `json:"mac"`
+	IP            string `json:"ip"`
+	OldName       string `json:"oldName"`
+	NewName       string `json:"newName"`
+	SyncOSD       bool   `json:"syncOsd"`
+	Mode          string `json:"mode"`  // "online" | "template"
+	State         string `json:"state"` // "QUEUED" | "RUNNING" | "SUCCESS" | "FAILED"
+	ProgressPct   int    `json:"progressPct"`
+	Message       string `json:"message"`
+	StartedAtUnix int64  `json:"startedAtUnix,omitempty"`
+	ElapsedSec    int64  `json:"elapsedSec"`
+}
+
+// NameTemplateRow represents one parsed row from a batch-rename CSV template.
+type NameTemplateRow struct {
+	RowNum       int    `json:"rowNum"`
+	IP           string `json:"ip"`
+	Port         int    `json:"port"`
+	HTTPSEnabled bool   `json:"httpsEnabled"`
+	MAC          string `json:"mac"`
+	SN           string `json:"sn"`
+	OldName      string `json:"oldName"`
+	NewName      string `json:"newName"`
+	InDeviceList bool   `json:"inDeviceList"`
+	Valid        bool   `json:"valid"`
+	Issue        string `json:"issue,omitempty"`
+}
+
+// NameTemplateSummary is sent to the UI after importing a batch-rename CSV template.
+type NameTemplateSummary struct {
+	FileName      string            `json:"fileName"`
+	TotalRows     int               `json:"totalRows"`
+	ValidRows     int               `json:"validRows"`
+	InvalidRows   int               `json:"invalidRows"`
+	NewDeviceRows int               `json:"newDeviceRows"`
+	Rows          []NameTemplateRow `json:"rows"`
+}
+
 // Snapshot is the full UI/API state broadcast over HTTP & SSE.
 type Snapshot struct {
-	SelectedIface    *netif.InterfaceInfo      `json:"selectedIface"`
-	SearchConfig     SearchConfig              `json:"searchConfig"`
-	Firmware         *FirmwareRecord           `json:"firmware"`
-	FirmwareLibrary  []FirmwareRecord          `json:"firmwareLibrary"`
-	FirmwareImport   *FirmwareImportProgress   `json:"firmwareImport,omitempty"`
-	Config           *ConfigRecord             `json:"config"`
-	ConfigLibrary    []ConfigRecord            `json:"configLibrary"`
-	ConfigExport     *ConfigExportProgress     `json:"configExport,omitempty"`
-	ConfigBatchBusy  bool                      `json:"configBatchBusy"`
-	ConfigTasks      []ConfigDeviceTask        `json:"configTasks"`
-	PasswordBusy     bool                      `json:"passwordBusy"`
-	PasswordTasks    []PasswordTask            `json:"passwordTasks"`
-	PasswordTemplate *PasswordTemplateSummary  `json:"passwordTemplate,omitempty"`
-	IPBusy           bool                      `json:"ipBusy"`
-	IPTasks          []IPTask                  `json:"ipTasks"`
-	IPTemplate       *IPTemplateSummary        `json:"ipTemplate,omitempty"`
-	IPResultDir      string                    `json:"ipResultDir"`
-	LastIPResultFile string                    `json:"lastIpResultFile,omitempty"`
-	IPProbe          *ipprobe.ProgressSnapshot `json:"ipProbe,omitempty"`
-	Concurrency      int                       `json:"concurrency"`
+	SelectedIface      *netif.InterfaceInfo      `json:"selectedIface"`
+	SearchConfig       SearchConfig              `json:"searchConfig"`
+	Firmware           *FirmwareRecord           `json:"firmware"`
+	FirmwareLibrary    []FirmwareRecord          `json:"firmwareLibrary"`
+	FirmwareImport     *FirmwareImportProgress   `json:"firmwareImport,omitempty"`
+	Config             *ConfigRecord             `json:"config"`
+	ConfigLibrary      []ConfigRecord            `json:"configLibrary"`
+	ConfigExport       *ConfigExportProgress     `json:"configExport,omitempty"`
+	ConfigBatchBusy    bool                      `json:"configBatchBusy"`
+	ConfigTasks        []ConfigDeviceTask        `json:"configTasks"`
+	PasswordBusy       bool                      `json:"passwordBusy"`
+	PasswordTasks      []PasswordTask            `json:"passwordTasks"`
+	PasswordTemplate   *PasswordTemplateSummary  `json:"passwordTemplate,omitempty"`
+	IPBusy             bool                      `json:"ipBusy"`
+	IPTasks            []IPTask                  `json:"ipTasks"`
+	IPTemplate         *IPTemplateSummary        `json:"ipTemplate,omitempty"`
+	IPResultDir        string                    `json:"ipResultDir"`
+	LastIPResultFile   string                    `json:"lastIpResultFile,omitempty"`
+	IPProbe            *ipprobe.ProgressSnapshot `json:"ipProbe,omitempty"`
+	NameBusy           bool                      `json:"nameBusy"`
+	NameTasks          []NameTask                `json:"nameTasks"`
+	NameTemplate       *NameTemplateSummary      `json:"nameTemplate,omitempty"`
+	LastNameResultFile string                    `json:"lastNameResultFile,omitempty"`
+	Concurrency        int                       `json:"concurrency"`
 	MaxConcurrency  int                  `json:"maxConcurrency"`
 	ChunkSizeBytes  int64                `json:"chunkSizeBytes"`
 	MulticastPort   int                  `json:"multicastPort"`
@@ -274,6 +319,11 @@ type Orchestrator struct {
 	cancelIPJob     context.CancelFunc
 	ipProbe         *ipprobe.ProgressSnapshot
 	cancelIPProbe   context.CancelFunc
+	nameBusy        bool
+	nameTasks       map[string]*NameTask
+	nameTemplate    *NameTemplateSummary
+	lastNameResult  string
+	cancelNameJob   context.CancelFunc
 	concurrency     int
 	chunkSizeBytes  int64
 	globalUser      string
@@ -303,6 +353,7 @@ func New() *Orchestrator {
 		cfgTasks:       make(map[string]*ConfigDeviceTask),
 		pwdTasks:       make(map[string]*PasswordTask),
 		ipTasks:        make(map[string]*IPTask),
+		nameTasks:      make(map[string]*NameTask),
 		ipResultDir:    defaultIPResultDir(),
 		concurrency:    DefaultWiredConcurrency,
 		chunkSizeBytes: client.DefaultChunkSize,
@@ -554,27 +605,54 @@ func (o *Orchestrator) Snapshot() Snapshot {
 		ipProbeCopy = &cp
 	}
 
+	nameTasksList := make([]NameTask, 0, len(o.nameTasks))
+	for _, t := range o.nameTasks {
+		cp := *t
+		if cp.StartedAtUnix > 0 && cp.State == "RUNNING" {
+			cp.ElapsedSec = nowUnix - cp.StartedAtUnix
+		}
+		nameTasksList = append(nameTasksList, cp)
+	}
+	sort.Slice(nameTasksList, func(i, j int) bool {
+		if nameTasksList[i].IP != nameTasksList[j].IP {
+			return nameTasksList[i].IP < nameTasksList[j].IP
+		}
+		return nameTasksList[i].Key < nameTasksList[j].Key
+	})
+
+	var nameTplCopy *NameTemplateSummary
+	if o.nameTemplate != nil {
+		cp := *o.nameTemplate
+		cp.Rows = make([]NameTemplateRow, len(o.nameTemplate.Rows))
+		copy(cp.Rows, o.nameTemplate.Rows)
+		nameTplCopy = &cp
+	}
+
 	return Snapshot{
-		SelectedIface:    ifaceCopy,
-		SearchConfig:     o.searchCfg,
-		Firmware:         pkgCopy,
-		FirmwareLibrary:  fwList,
-		FirmwareImport:   fwImportCopy,
-		Config:           cfgCopy,
-		ConfigLibrary:    cfgList,
-		ConfigExport:     cfgExportCopy,
-		ConfigBatchBusy:  o.cfgBatchBusy,
-		ConfigTasks:      cfgTasksList,
-		PasswordBusy:     o.pwdBusy,
-		PasswordTasks:    pwdTasksList,
-		PasswordTemplate: pwdTplCopy,
-		IPBusy:           o.ipBusy,
-		IPTasks:          ipTasksList,
-		IPTemplate:       ipTplCopy,
-		IPResultDir:      o.ipResultDir,
-		LastIPResultFile: o.lastIPResult,
-		IPProbe:          ipProbeCopy,
-		Concurrency:      o.concurrency,
+		SelectedIface:      ifaceCopy,
+		SearchConfig:       o.searchCfg,
+		Firmware:           pkgCopy,
+		FirmwareLibrary:    fwList,
+		FirmwareImport:     fwImportCopy,
+		Config:             cfgCopy,
+		ConfigLibrary:      cfgList,
+		ConfigExport:       cfgExportCopy,
+		ConfigBatchBusy:    o.cfgBatchBusy,
+		ConfigTasks:        cfgTasksList,
+		PasswordBusy:       o.pwdBusy,
+		PasswordTasks:      pwdTasksList,
+		PasswordTemplate:   pwdTplCopy,
+		IPBusy:             o.ipBusy,
+		IPTasks:            ipTasksList,
+		IPTemplate:         ipTplCopy,
+		IPResultDir:        o.ipResultDir,
+		LastIPResultFile:   o.lastIPResult,
+		IPProbe:            ipProbeCopy,
+		NameBusy:           o.nameBusy,
+		NameTasks:          nameTasksList,
+		NameTemplate:       nameTplCopy,
+		LastNameResultFile: o.lastNameResult,
+		Concurrency:        o.concurrency,
 		MaxConcurrency:  o.maxConcurrencyLocked(),
 		ChunkSizeBytes:  o.chunkSizeBytes,
 		MulticastPort:   o.mcastPort,
@@ -732,6 +810,7 @@ func (o *Orchestrator) AddManualDevice(ipStr string, port int, httpsEnabled bool
 	md := &ManagedDevice{
 		DeviceInfo: discovery.DeviceInfo{
 			Product:         "reCamera-Pro",
+			DeviceName:      DefaultDeviceName,
 			Board:           "RV1126B_V1",
 			MAC:             macKey,
 			SN:              "手动添加",
